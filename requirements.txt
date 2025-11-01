@@ -2,3 +2,24 @@ elasticsearch
 dotenv
 django
 pandas
+nltk
+tqdm
+sklearn
+
+# Step 1: Install main packages
+# pip install -r requirements.txt
+
+# Step 2: Choose ONE - Install PyTorch
+
+# CPU Only (Easier, Slower)
+# pip install torch torchvision torchaudio
+# pip install sentence-transformers
+
+# Run nvidia-smi and look at the top right corner for "CUDA Version: X.X"
+
+# GPU with CUDA (Faster, More Complex)
+# Follow instructions at https://pytorch.org/get-started/locally/ to install the correct version of PyTorch with CUDA support for your system.
+
+# Example for CUDA 12.4
+# pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu124
+# pip install sentence-transformers

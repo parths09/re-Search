@@ -1,0 +1,101 @@
+from django.shortcuts import render
+
+# Create your views here.
+import json
+from es_model_3 import docSearchModel
+from utils import get_docs_dict
+
+def retrieve_docs(query:str):
+    model = docSearchModel()
+
+    # deleting existing indices
+    for index_name in ["docsbm25", "docstfidf"]:
+        if model.es.indices.exists(index=index_name):
+            model.es.indices.delete(index=index_name)
+            print(f"Deleted existing index: {index_name}")
+
+    model.create_index("docsbm25")
+    model.create_index("docstfidf")
+
+    docs_data = get_docs_dict(max_docs=model.max_docs)
+    print("RETREIVED DOCUMENT DATA")
+    # input(docs_data[0])
+    model.index_docs("docsbm25", docs_data)
+    model.index_docs("docstfidf", docs_data)
+
+    while True:
+        print("\n=== doc Search ===")
+        print("1. Search using BM25")
+        print("2. Search using TF-IDF")
+        print("3. Search using Field Search")
+        print("4. Search using Boolean Querying")
+        print("5. Exit")
+        
+        choice = input("Enter your choice (1-5): ").strip()
+        
+        if choice == '5':
+            break
+        
+        if choice in ['1', '2', '3', '4']:
+            if choice=='3':
+                title = input("Enter search title ("" if N/A): ").strip()
+                body = input("Enter search body ("" if N/A): ").strip()
+                author = input("Enter search author ("" if N/A): ").strip()
+                model_ = input("model (6. BM25 or 7. TF-IDF): ").strip()
+                m_name= 'BM25' if model_==6 else "TF-IDF"
+                try:
+                    num_results = int(input("Number of results (default 10): ") or "10")
+                except ValueError:
+                    num_results = 10
+                results = model.query_data_field_search(title, body, author, model_, num_results)
+                print(f"\nField Search Results for 'title: {title}; body: {body}; author: {author}; model: {m_name}':")
+                for i, result in enumerate(results, 1):
+                    print(f"{i}. {result.get('id','N/A')} {result.get('title', 'N/A')} ({result.get('author', 'N/A')})")
+                    print(f"   Abstract: {result.get('abstract', 'N/A')[:100]}")
+                    print(f"   Link: {result.get('link', 'N/A')}")
+                    print()
+            else:
+                query = input("Enter search query: ").strip()
+                try:
+                    num_results = int(input("Number of results (default 10): ") or "10")
+                except ValueError:
+                    num_results = 10
+                
+                expansion = 0  # 0: No expansion, 1: Synonyms, 2: Embedding
+                
+                if choice == '1':
+                    try:
+                        print("Expansion (default 0):\n" \
+                        "0. No expansion\n" \
+                        "1. Synonyms\n" \
+                        "2. Embedding\n")
+                        expansion = int(input("Enter your choice (0-2): ").strip())
+                    except ValueError:
+                        expansion = 0
+                    results = model.query_data_bm25(query, num_results,expansion=expansion)
+                    print(f"\nBM25 Results for '{query}':")
+
+                elif choice=='2':
+                    try:
+                        print("Expansion (default 0):\n" \
+                        "0. No expansion\n" \
+                        "1. Synonyms\n" \
+                        "2. Embedding\n")
+                        expansion = int(input("Enter your choice (0-2): ").strip())
+                    except ValueError:
+                        expansion = 0
+                    results = model.query_data_tfidf(query, num_results,expansion=expansion)
+                    print(f"\nTF-IDF Results for '{query}':")
+                # elif choice=='3':
+                    
+                elif choice=='4':
+                    results = model.query_data_bool(query, num_results)
+                    print(f"\nBM25 Results for '{query}':")
+                
+                for i, result in enumerate(results, 1):
+                    print(f"{i}. {result.get('id','N/A')} {result.get('title', 'N/A')} ({result.get('author', 'N/A')})")
+                    print(f"   Abstract: {result.get('abstract', 'N/A')[:100]}")
+                    print(f"   Link: {result.get('link', 'N/A')}")
+                    print()
+
+retrieve_docs("machine learning")
