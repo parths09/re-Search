@@ -107,18 +107,29 @@ class docSearchModel:
         
     def query_data_bool(self, q: str, model:str, q_num: int = 10) -> List[Dict]:
         bool_query=parse_boolean_query_final(q)
-        search_body = {"query": bool_query}
+        search_body = {
+            "query": bool_query,
+            "highlight": {
+                "fields": {
+                    "body": {
+                        "fragment_size": 200,
+                        "number_of_fragments": 1,
+                        "no_match_size": 200
+                    }
+                }
+            }
+        }
         if model=='6':
             try:
                 response = self.es.search(index='docsbm25', body=search_body, size=q_num)
-                return [hit['_source'] for hit in response['hits']['hits']]
+                return [hit for hit in response['hits']['hits']]
             except Exception as e:
                 logger.error(f"Error in Boolean query: {e}")
                 return []
         else:
             try:
                 response = self.es.search(index='docstfidf', body=search_body, size=q_num)
-                return [hit['_source'] for hit in response['hits']['hits']]
+                return [hit for hit in response['hits']['hits']]
             except Exception as e:
                 logger.error(f"Error in Boolean query: {e}")
                 return []

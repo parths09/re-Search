@@ -65,9 +65,11 @@ def retrieve_docs(query:str):
                     num_results = 10
                 results = model.query_data_bool(query,model_,num_results)
                 print(f"\nBoolean Query Results for '{query}':")
-                for i, result in enumerate(results, 1):
+                for i, hit in enumerate(results, 1):
+                    result = hit['_source']
                     print(f"{i}. {result.get('id','N/A')} {result.get('title', 'N/A')} ({result.get('author', 'N/A')})")
                     print(f"   Abstract: {result.get('abstract', 'N/A')[:100]}")
+                    print(f"   Highlight: {hit.get('highlight', {}).get('body', [""])[0]}")
                     print(f"   Link: {result.get('link', 'N/A')}")
                     print()
             else:
@@ -83,9 +85,9 @@ def retrieve_docs(query:str):
                 elif choice=='2':
                     results = model.query_data_tfidf(query, num_results)
                     print(f"\nTF-IDF Results for '{query}':")                    
-                elif choice=='4':
-                    results = model.query_data_bool(query, num_results)
-                    print(f"\nBM25 Results for '{query}':")
+                # elif choice=='4':
+                #     results = model.query_data_bool(query, num_results)
+                #     print(f"\nBM25 Results for '{query}':")
                 
                 for i, hit in enumerate(results, 1):
                     result = hit['_source']
