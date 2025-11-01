@@ -1,0 +1,4 @@
+elasticsearch
+dotenv
+django
+pandas
