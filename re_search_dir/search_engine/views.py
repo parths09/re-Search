@@ -60,9 +60,10 @@ def retrieve_docs(query:str):
                 results = model.query_data_tfidf(query, num_results)
                 print(f"\nTF-IDF Results for '{query}':")
             
-            for i, result in enumerate(results, 1):
+            for i, (result,hit) in enumerate(results, 1):
                 print(f"{i}. {result.get('id','N/A')} {result.get('title', 'N/A')} ({result.get('author', 'N/A')})")
                 print(f"   Abstract: {result.get('abstract', 'N/A')[:100]}")
+                print(f"   Highlight: {hit.get('highlight', {}).get('body', [""])[0]}")
                 print(f"   Link: {result.get('link', 'N/A')}")
                 print()
 
