@@ -36,9 +36,8 @@ def retrieve_docs(query:str):
             break
         
         if choice in ['1', '2', '3', '4']:
-            if choice!='3':
-                query = input("Enter search query: ").strip()
-            elif choice=='3':
+            # if choice!='3':
+            if choice=='3':
                 title = input("Enter search title ("" if N/A): ").strip()
                 body = input("Enter search body ("" if N/A): ").strip()
                 author = input("Enter search author ("" if N/A): ").strip()
@@ -55,7 +54,22 @@ def retrieve_docs(query:str):
                     print(f"   Abstract: {result.get('abstract', 'N/A')[:100]}")
                     print(f"   Link: {result.get('link', 'N/A')}")
                     print()
+            elif choice=='4':
+                query = input("Enter boolean search query (use AND, OR, NOT): ").strip()
+                model_ = input("model (6. BM25 or 7. TF-IDF): ").strip()
+                try:
+                    num_results = int(input("Number of results (default 10): ") or "10")
+                except ValueError:
+                    num_results = 10
+                results = model.query_data_bool(query,model_,num_results)
+                print(f"\nBoolean Query Results for '{query}':")
+                for i, result in enumerate(results, 1):
+                    print(f"{i}. {result.get('id','N/A')} {result.get('title', 'N/A')} ({result.get('author', 'N/A')})")
+                    print(f"   Abstract: {result.get('abstract', 'N/A')[:100]}")
+                    print(f"   Link: {result.get('link', 'N/A')}")
+                    print()
             else:
+                query = input("Enter search query: ").strip()
                 try:
                     num_results = int(input("Number of results (default 10): ") or "10")
                 except ValueError:
@@ -66,9 +80,7 @@ def retrieve_docs(query:str):
                     print(f"\nBM25 Results for '{query}':")
                 elif choice=='2':
                     results = model.query_data_tfidf(query, num_results)
-                    print(f"\nTF-IDF Results for '{query}':")
-                # elif choice=='3':
-                    
+                    print(f"\nTF-IDF Results for '{query}':")                    
                 elif choice=='4':
                     results = model.query_data_bool(query, num_results)
                     print(f"\nBM25 Results for '{query}':")

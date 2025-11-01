@@ -5,6 +5,7 @@ from elasticsearch import Elasticsearch
 from dotenv import load_dotenv
 import json
 import logging
+from bool_query_parser import parse_boolean_query_final
 
 # Load environment variables
 load_dotenv()
@@ -103,9 +104,24 @@ class docSearchModel:
             return self._query_index_field('docsbm25', t, b, a, q_num)
         else:
             return self._query_index_field('docstfidf', t, b, a, q_num)
-    
-    def query_data_bool(self, q: str, q_num: int = 10) -> List[Dict]:
-        pass
+        
+    def query_data_bool(self, q: str, model:str, q_num: int = 10) -> List[Dict]:
+        bool_query=parse_boolean_query_final(q)
+        search_body = {"query": bool_query}
+        if model=='6':
+            try:
+                response = self.es.search(index='docsbm25', body=search_body, size=q_num)
+                return [hit['_source'] for hit in response['hits']['hits']]
+            except Exception as e:
+                logger.error(f"Error in Boolean query: {e}")
+                return []
+        else:
+            try:
+                response = self.es.search(index='docstfidf', body=search_body, size=q_num)
+                return [hit['_source'] for hit in response['hits']['hits']]
+            except Exception as e:
+                logger.error(f"Error in Boolean query: {e}")
+                return []
 
     def _query_index(self, index_name: str, query: str, size: int) -> List[Dict]:
         """Generic method to query any index"""
@@ -116,27 +132,6 @@ class docSearchModel:
                         {"match": {"title": {"boost": 4, "query": query}}},
                         {"match": {"body": {"boost": 2, "query": query,"analyzer": "custom_english_analyzer"}}}
                         # {"match": {"body": {"boost": 2, "query": query}}}
-                    ]
-                }
-            }
-        }
-        
-        try:
-            response = self.es.search(index=index_name, body=search_body, size=size)
-            return [hit['_source'] for hit in response['hits']['hits']]
-        except Exception as e:
-            logger.error(f"Error querying {index_name}: {e}")
-            return []
-        
-    def _query_index_bool(self, index_name: str, query: str, size: int) -> List[Dict]:
-        """Generic method to query any index"""
-        search_body = {
-            "query": {
-                "bool": {
-                    "should": [
-                        {"match": {"title": {"boost": 4, "query": query}}},
-                        {"match": {"body": {"boost": 2, "query": query,"analyzer": "custom_english_analyzer"}}}
-
                     ]
                 }
             }
