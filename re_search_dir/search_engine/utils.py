@@ -6,6 +6,8 @@ data_cs = data[data["Primary Category"].apply(lambda x:x[:2])=="cs"]
 
 def get_docs_dict(directory:str="preprocessed_docs",df = data_cs,max_docs:int=2000):
     doc_list = []
+    if(max_docs==None):
+        max_docs = len(os.listdir(directory))
     all_files =list(os.listdir(directory))[:max_docs]
 
     total_files = len(all_files)

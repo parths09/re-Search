@@ -9,19 +9,22 @@ def retrieve_docs(query:str):
     model = docSearchModel()
 
     # deleting existing indices
+    # for index_name in ["docsbm25", "docstfidf"]:
+    #     if model.es.indices.exists(index=index_name):
+    #         model.es.indices.delete(index=index_name)
+    #         print(f"Deleted existing index: {index_name}")
+
+    docs_data = get_docs_dict(max_docs=None)
+        
     for index_name in ["docsbm25", "docstfidf"]:
-        if model.es.indices.exists(index=index_name):
-            model.es.indices.delete(index=index_name)
-            print(f"Deleted existing index: {index_name}")
-
-    model.create_index("docsbm25")
-    model.create_index("docstfidf")
-
-    docs_data = get_docs_dict(max_docs=model.max_docs)
-    print("RETREIVED DOCUMENT DATA")
-    # input(docs_data[0])
-    model.index_docs("docsbm25", docs_data)
-    model.index_docs("docstfidf", docs_data)
+        if not model.es.indices.exists(index=index_name):
+            model.create_index("docsbm25")
+            model.create_index("docstfidf")
+            
+            model.index_docs("docsbm25", docs_data)
+            model.index_docs("docstfidf", docs_data)
+        else:
+            print(f"{index_name} INDEX already exists !!!")
 
     while True:
         print("\n=== doc Search ===")

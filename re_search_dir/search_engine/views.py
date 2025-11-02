@@ -9,20 +9,26 @@ def retrieve_docs(query:str):
     model = MovieSearchModel()
 
     # deleting existing indices
-    for index_name in ["moviesbm25", "moviestfidf"]:
-        if model.es.indices.exists(index=index_name):
-            model.es.indices.delete(index=index_name)
-            print(f"Deleted existing index: {index_name}")
+    # for index_name in ["moviesbm25", "moviestfidf"]:
+    #     if model.es.indices.exists(index=index_name):
+    #         model.es.indices.delete(index=index_name)
+    #         print(f"Deleted existing index: {index_name}")
 
-    # Create indices
-    model.create_index("moviesbm25")
-    model.create_index("moviestfidf")
-    
-    # Load and index sample data
-    movies_data = get_docs_dict()[:50]
-    print("RETREIVED DOCUMENT DATA")
-    model.index_movies("moviesbm25", movies_data)
-    model.index_movies("moviestfidf", movies_data)
+    if(not(model.es.indices.exists(index="docsbm25") and model.es.indices.exists(index="docstfidf"))):
+        docs_data = get_docs_dict(max_docs=None)
+        print("RETREIVED DOCUMENT DATA",len(docs_data))
+    else:
+        docs_data = None
+        
+    for index_name in ["docsbm25", "docstfidf"]:
+        if not model.es.indices.exists(index=index_name):
+            model.create_index("docsbm25")
+            model.create_index("docstfidf")
+            
+            model.index_docs("docsbm25", docs_data)
+            model.index_docs("docstfidf", docs_data)
+        else:
+            print(f"{index_name} INDEX already exists !!!")
 
     # response = model.es.indices.analyze(
     #     index="moviesbm25",

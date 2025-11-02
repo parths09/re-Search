@@ -38,7 +38,7 @@ class docSearchModel:
                             "filter": [
                                 "lowercase",
                                 "english_stop",
-                                "english_stemmer"
+                                "kstem"
                             ]
                         },
                         "custom_author_analyzer": {
