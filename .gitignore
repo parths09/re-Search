@@ -5,3 +5,4 @@ preprocessed_docs.zip
 venv
 *.pyc
 .vscode
+notes.md
