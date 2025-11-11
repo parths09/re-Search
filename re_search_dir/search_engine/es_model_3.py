@@ -5,6 +5,7 @@ from dotenv import load_dotenv
 import logging
 from tqdm import tqdm
 
+from bool_query_parser import parse_boolean_query_final
 
 from sentence_transformers import SentenceTransformer
 import torch
@@ -176,9 +177,35 @@ class docSearchModel:
             return self._query_index_field('docsbm25', t, b, a, q_num)
         else:
             return self._query_index_field('docstfidf', t, b, a, q_num)
-    
-    def query_data_bool(self, q: str, q_num: int = 10) -> List[Dict]:
-        pass
+        
+    def query_data_bool(self, q: str, model:str, q_num: int = 10) -> List[Dict]:
+        bool_query=parse_boolean_query_final(q)
+        search_body = {
+            "query": bool_query,
+            "highlight": {
+                "fields": {
+                    "body": {
+                        "fragment_size": 200,
+                        "number_of_fragments": 1,
+                        "no_match_size": 200
+                    }
+                }
+            }
+        }
+        if model=='6':
+            try:
+                response = self.es.search(index='docsbm25', body=search_body, size=q_num)
+                return [hit for hit in response['hits']['hits']]
+            except Exception as e:
+                logger.error(f"Error in Boolean query: {e}")
+                return []
+        else:
+            try:
+                response = self.es.search(index='docstfidf', body=search_body, size=q_num)
+                return [hit for hit in response['hits']['hits']]
+            except Exception as e:
+                logger.error(f"Error in Boolean query: {e}")
+                return []
 
     def _query_index(self, index_name: str, query: str, size: int) -> List[Dict]:
         """Generic method to query any index"""
@@ -191,12 +218,21 @@ class docSearchModel:
                         # {"match": {"body": {"boost": 2, "query": query}}}
                     ]
                 }
+            },
+            "highlight": {
+                "fields": {
+                    "body": {
+                        "fragment_size": 200,
+                        "number_of_fragments": 1,
+                        "no_match_size": 200
+                    }
+                }
             }
         }
         
         try:
             response = self.es.search(index=index_name, body=search_body, size=size)
-            return [hit['_source'] for hit in response['hits']['hits']]
+            return [hit for hit in response['hits']['hits']]
         except Exception as e:
             logger.error(f"Error querying {index_name}: {e}")
             return []
@@ -247,12 +283,21 @@ class docSearchModel:
                         
                     ]
                 }
+            },
+            "highlight": {
+                "fields": {
+                    "body": {
+                        "fragment_size": 200,
+                        "number_of_fragments": 1,
+                        "no_match_size": 200
+                    }
+                }
             }
         }
         
         try:
             response = self.es.search(index=index_name, body=search_body, size=size)
-            return [hit['_source'] for hit in response['hits']['hits']]
+            return [hit for hit in response['hits']['hits']]
         except Exception as e:
             logger.error(f"Error querying {index_name}: {e}")
             return []
