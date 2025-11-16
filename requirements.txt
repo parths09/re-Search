@@ -4,7 +4,8 @@ django
 pandas
 nltk
 tqdm
-sklearn
+scikit-learn
+sentence_transformers
 
 # Step 1: Install main packages
 # pip install -r requirements.txt

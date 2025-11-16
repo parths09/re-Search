@@ -106,7 +106,7 @@ class docSearchModel:
                     "title": {"type": "text"},
                     "author": {"type": "text"},
                     "abstract": {"type": "text", "analyzer": "custom_english_analyzer"},
-                    "body": {"type": "text", "analyzer": "custom_english_analyzer"},
+                    "body": {"type": "text", "analyzer": "custom_english_analyzer", "term_vector": "with_positions_offsets"},
                     "link":{"type":"text"}
                 }
             }
@@ -248,12 +248,21 @@ class docSearchModel:
 
                     ]
                 }
+            },
+            "highlight": {
+                "fields": {
+                    "body": {
+                        "fragment_size": 200,
+                        "number_of_fragments": 1,
+                        "no_match_size": 200
+                    }
+                }
             }
         }
         
         try:
             response = self.es.search(index=index_name, body=search_body, size=size)
-            return [hit['_source'] for hit in response['hits']['hits']]
+            return [hit for hit in response['hits']['hits']]
         except Exception as e:
             logger.error(f"Error querying {index_name}: {e}")
             return []
