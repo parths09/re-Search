@@ -32,15 +32,26 @@ def retrieve_docs(query:str):
         print("2. Search using TF-IDF")
         print("3. Search using Field Search")
         print("4. Search using Boolean Querying")
-        print("5. Exit")
+        print("5. For query autocomplete")
+        print("6. Exit")
         
-        choice = input("Enter your choice (1-5): ").strip()
+        choice = input("Enter your choice (1-6): ").strip()
         
-        if choice == '5':
+        if choice == '6':
             break
         
-        if choice in ['1', '2', '3', '4']:
-            if choice=='3':
+        if choice in ['1', '2', '3', '4', '5']:
+            if choice=='5':
+                query = input("Enter incomplete query: ").strip()
+                try:
+                    num_results = int(input("Number of results (default 5): ") or "5")
+                except ValueError:
+                    num_results = 5
+                results = model.suggest_queries(query, num_results)
+                print("Suggestions:")
+                for i in results:
+                    print('   ',i)
+            elif choice=='3':
                 title = input("Enter search title ("" if N/A): ").strip()
                 body = input("Enter search body ("" if N/A): ").strip()
                 author = input("Enter search author ("" if N/A): ").strip()
