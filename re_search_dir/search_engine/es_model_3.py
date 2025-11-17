@@ -349,7 +349,7 @@ class docSearchModel:
                 }
             }
         }
-        if model=='6':
+        if model=='BM25':
             try:
                 response = self.es.search(index='docsbm25', body=search_body, size=q_num)
                 return [hit for hit in response['hits']['hits']]

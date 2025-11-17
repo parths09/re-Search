@@ -8,5 +8,7 @@ urlpatterns = [
     path('field_search/', views.field_search, name='field_search'),
     path('field_search_results/', views.field_search_results, name='field_search_results'),
     path('boolean_search/', views.boolean_search,name='boolean_search'),
-    path('boolean_search_results/', views.boolean_search_results, name='boolean_search_results')
+    path('boolean_search_results/', views.boolean_search_results, name='boolean_search_results'),
+
+    path('search/simple/',views.fetch_simple_search,name="fetch_simple_search"),
 ]

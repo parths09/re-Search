@@ -1,7 +1,7 @@
 import pandas as pd
 import os
 from tqdm import tqdm
-data = pd.read_csv("arXiv-DataFrame.csv",index_col=0)
+data = pd.read_csv("../arXiv-DataFrame.csv",index_col=0)
 data_cs = data[data["Primary Category"].apply(lambda x:x[:2])=="cs"]
 
 def get_docs_dict(directory:str="preprocessed_docs",df = data_cs,max_docs:int=None):
