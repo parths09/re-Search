@@ -1,0 +1,111 @@
+.field-search-container {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    width: 100%;
+    max-width: 1600px;
+    margin: 0 auto;
+    height: 40vh;
+    padding: 0 40px;      /* Add left/right gutter */
+}
+
+.field-search-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin-bottom: 18px;
+}
+
+.field-search-controls-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.dropdown-wrapper {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.icon-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    padding: 6px;
+}
+
+.icon-btn svg {
+    width: 32px;
+    height: 32px;
+}
+
+.dropdown-content {
+    display: none;
+    position: absolute;
+    left: 0;
+    top: 100%;
+    width: 120px;
+    padding: 2px 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    z-index: 1000;
+}
+
+.dropdown-content select {
+    width: 100%;
+    height: 32px;
+    font-size: 1rem;
+    padding: 3px 6px;
+}
+
+.field-search-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+}
+
+.field-search-input-row {
+    display: flex;
+    width: 100%;
+    align-items: center;
+}
+
+.field-search-input {
+    width: 100%;
+    padding: 10px 16px;
+    border: 1.5px solid #ddd;
+    border-radius: 6px;
+    font-size: 1rem;
+    box-sizing: border-box;
+    background: #fff;
+}
+
+.search-btn {
+    padding: 0;
+    border-radius: 7px;
+    background: #337ab7;
+    color: #fff;
+    border: none;
+    cursor: pointer;
+    transition: background 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 64px;
+    min-height: 64px;
+    width: 64px;
+    height: 64px;
+}
+
+.search-btn svg {
+    width: 32px;
+    height: 32px;
+}
