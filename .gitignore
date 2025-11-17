@@ -6,3 +6,6 @@ venv
 *.pyc
 .vscode
 notes.md
+re_search_dir/search_engine/generate_embeddings.py
+re_search_dir/search_engine/generate_term_embeddings.py
+re_search_dir/search_engine/es_model_3 copy.py
