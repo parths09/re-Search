@@ -18,9 +18,10 @@ except LookupError:
     nltk.download('punkt')
     
 try:
-    nltk.data.find('tokenizers/punkt_tab')
+    nltk.data.find('taggers/averaged_perceptron_tagger_eng')
 except LookupError:
-    nltk.download('punkt_tab')
+    nltk.download('averaged_perceptron_tagger_eng')
+
 
 try:
     nltk.data.find('corpora/stopwords')

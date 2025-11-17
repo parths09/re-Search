@@ -15,8 +15,15 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
-from django.urls import path
+from django.urls import path,include,re_path
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('', include("search_engine.urls")),
+]
+
+from django.views.static import serve
+from re_search_project.settings import BASE_DIR
+urlpatterns += [
+    re_path(r'^styles.css$', serve, {'path': 'templates/styles.css', 'document_root': BASE_DIR}),
 ]
