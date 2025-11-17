@@ -103,9 +103,11 @@ class docSearchModel:
             "mappings": {
                 "properties": {
                     "id": {"type": "text"},
-                    "title": {"type": "text"},
+                    "title": {"type": "text"}, 
+                    "title_suggest": {"type":"completion"}, # suggestion for title
                     "author": {"type": "text"},
                     "abstract": {"type": "text", "analyzer": "custom_english_analyzer"},
+                    "abstract_suggest": {"type": "completion"}, # suggestion for abstract
                     "body": {"type": "text", "analyzer": "custom_english_analyzer", "term_vector": "with_positions_offsets"},
                     "link":{"type":"text"}
                 }
@@ -123,6 +125,8 @@ class docSearchModel:
         """Index doc documents into Elasticsearch"""
         length = len(docs_data)
         for i, doc in enumerate(tqdm(docs_data, desc="Indexing", unit="doc")):
+            doc["title_suggest"] = doc.get("title", "") # Add completion suggest field for title
+            doc["abstract_suggest"] = doc.get("abstract", "") # Add completion suggest field for abstract
             self.es.index(
                 index=index_name,
                 id=i+1,
@@ -491,141 +495,70 @@ class docSearchModel:
         
         return top_terms
     
-    # def suggest_queries(self, incomplete_query: str, n: int = 5) -> list:
-    #     """
-    #     Returns up to n suggested query completions based on the incomplete input.
-    #     Uses Elasticsearch's completion suggester on title and/or body fields.
-    #     """
-    #     suggest_body = {
-    #         "suggest": {
-    #             "text": incomplete_query,
-    #             "simple_phrase": {
-    #                 "phrase": {
-    #                     "field": "body",
-    #                     "size": n,
-    #                     "gram_size": 2,
-    #                     "direct_generator": [{
-    #                         "field": "body",
-    #                         "suggest_mode": "popular"
-    #                     }],
-    #                     "highlight": {
-    #                         "pre_tag": "<em>",
-    #                         "post_tag": "</em>"
-    #                     }
-    #                 }
-    #             }
-    #         }
-    #     }
-        
-    #     suggestions = set()
-    #     try:
-    #         # Try suggestions from both BM25 and TFIDF indices, combine results for more robustness
-    #         for idx in ["docsbm25", "docstfidf"]:
-    #             if self.es.indices.exists(index=idx):
-    #                 resp = self.es.search(index=idx, body=suggest_body)
-    #                 # Each suggestion is in resp['suggest']['simple_phrase'][0]['options']
-    #                 options = resp['suggest']['simple_phrase'][0].get("options", [])
-    #                 for opt in options:
-    #                     suggestions.add(opt['text'])
-    #     except Exception as e:
-    #         logger.error(f"Suggestion error: {e}")
-    #         print(f"Suggestion error: {e}")
-    #         return []
-
-    #     # Also add basic prefix-matching titles as fallback
-    #     if len(suggestions) < n:
-    #         query = {
-    #             "query": {
-    #                 "prefix": {
-    #                     "title": incomplete_query.lower()
-    #                 }
-    #             },
-    #             "_source": ["title"],
-    #             "size": n-len(suggestions)
-    #         }
-    #         for idx in ["docsbm25", "docstfidf"]:
-    #             if self.es.indices.exists(index=idx):
-    #                 try:
-    #                     resp = self.es.search(index=idx, body=query)
-    #                     for hit in resp['hits']['hits']:
-    #                         suggestions.add(hit['_source']['title'])
-    #                 except Exception:
-    #                     continue
-    #                 if len(suggestions) >= n:
-    #                     break
-
-    #     return list(suggestions)[:n]
 
     def suggest_queries(self, incomplete_query: str, n: int = 5) -> list:
         """
-        Returns up to n suggested query completions based on the incomplete input.
-        Tries prefix match on titles first; falls back to contextual highlights from body if needed.
+        Returns up to n suggestions using Elasticsearch Completion Suggester on title_suggest field.
         """
-        suggestions = set()
-        incomplete_query = incomplete_query.strip()
-        if not incomplete_query:
+        if not incomplete_query.strip():
             return []
 
-        # Step 1: Try prefix match from title field
-        query_title = {
-            "query": {"prefix": {"title": incomplete_query.lower()}},
-            "_source": ["title"],
-            "size": n
+        suggest_body_title = {
+            "suggest": {
+                "title-suggest": {
+                    "prefix": incomplete_query,
+                    "completion": {
+                        "field": "title_suggest",
+                        "fuzzy": {
+                            "fuzziness": "auto"
+                        },
+                        "size": n
+                    }
+                }
+            }
         }
+
+        suggestions = set()
         for idx in ["docsbm25", "docstfidf"]:
             if self.es.indices.exists(index=idx):
                 try:
-                    resp = self.es.search(index=idx, body=query_title)
-                    for hit in resp['hits']['hits']:
-                        title = hit['_source'].get('title', '')
-                        if title and title.lower().startswith(incomplete_query.lower()):
-                            suggestions.add(title)
+                    response = self.es.search(index=idx, body=suggest_body_title)
+                    options = response['suggest']['title-suggest'][0].get('options', [])
+                    for opt in options:
+                        suggestions.add(opt['text'])
                 except Exception as e:
-                    print(f"Error during title suggestion: {e}")
+                    print(f"Error during title completion suggest: {e}")
                     continue
                 if len(suggestions) >= n:
-                    return list(suggestions)[:n]
+                    break
 
-        # Step 2: If needed, get suggestions from body highlights  
-        if len(suggestions) < n:
-            query_body = {
-                "query": {
-                    "match_phrase_prefix": {"body": incomplete_query.lower()}
-                },
-                "_source": ["body"],
-                "size": n - len(suggestions),
-                "highlight": {
-                    "fields": {
-                        "body": {
-                            "fragment_size": 30,
-                            "number_of_fragments": 1,
-                            "no_match_size": 30
+        if(len(suggestions)<n):
+            suggest_body_abstract = {
+                "suggest": {
+                    "abstract-suggest": {
+                        "prefix": incomplete_query,
+                        "completion": {
+                            "field": "abstract_suggest",
+                            "fuzzy": {
+                                "fuzziness": "auto"
+                            },
+                            "size": n-len(suggestions)
                         }
                     }
                 }
             }
+
             for idx in ["docsbm25", "docstfidf"]:
                 if self.es.indices.exists(index=idx):
                     try:
-                        resp = self.es.search(index=idx, body=query_body)
-                        for hit in resp['hits']['hits']:
-                            # Use highlight text if available, fallback to first 10 words
-                            highlight = hit.get('highlight', {}).get('body', [""])[0]
-                            if highlight:
-                                # Clean HTML tags, optional
-                                highlight_clean = highlight.replace('<em>', '').replace('</em>', '')
-                                suggestions.add(highlight_clean.strip())
-                            else:
-                                body = hit['_source'].get('body', '')
-                                if body:
-                                    snippet = ' '.join(body.split()[:10])
-                                    suggestions.add(snippet)
+                        response = self.es.search(index=idx, body=suggest_body_abstract)
+                        options = response['suggest']['abstract-suggest'][0].get('options', [])
+                        for opt in options:
+                            suggestions.add(opt['text'])
                     except Exception as e:
-                        print(f"Error during body suggestion: {e}")
+                        print(f"Error during abstract completion suggest: {e}")
                         continue
                     if len(suggestions) >= n:
                         break
 
         return list(suggestions)[:n]
-
-
