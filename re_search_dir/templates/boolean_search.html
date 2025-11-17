@@ -1,59 +1,62 @@
 {% extends "index.html" %}
 {% load static %}
-<link rel="stylesheet" href="{% static 'search_engine/templates/styles.css' %}">
+<link rel="stylesheet" href="{% static 'styles.css' %}">
 {% block title %}
-Boolean Search
+Search
 {% endblock %}
 
 {% block content %}
-<div class="custom-search-container">
-    <div class="dropdown-wrapper">
-        <button type="button" class="icon-btn" id="model-settings-btn" aria-label="Model Settings">
-            <!-- Gear icon -->
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" viewBox="0 0 24 24" width="32" height="32">
-                <path d="M12 15.5A3.5 3.5 0 1 0 12 8.5a3.5 3.5 0 0 0 0 7zm6.94-2.34l1.49-2.6a1 1 0 0 0-.26-1.33l-1.5-1.18a1 1 0 0 0-1.3-.15l-1.86.93a6.06 6.06 0 0 0-1.38-0.8l-.28-2.01A1 1 0 0 0 13.14 6h-2.28a1 1 0 0 0-.98.8l-.28 2.01a6.06 6.06 0 0 0-1.38.8l-1.86-.93a1 1 0 0 0-1.3.15l-1.5 1.18a1 1 0 0 0-.26 1.33l1.49 2.6a6.16 6.16 0 0 0 0 1.52l-1.49 2.6a1 1 0 0 0 .26 1.33l1.5 1.18a1 1 0 0 0 1.3.15l1.86-.93c.43.33.89.61 1.38.8l.28 2.01c.08.46.49.8.98.8h2.28a1 1 0 0 0 .98-.8l.28-2.01c.49-.19.95-.47 1.38-.8l1.86.93a1 1 0 0 0 1.3-.15l1.5-1.18a1 1 0 0 0 .26-1.33l-1.49-2.6a6.16 6.16 0 0 0 0-1.52zM12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10z" stroke="currentColor"/>
-            </svg>
-        </button>
-        <div class="dropdown-content" id="model-dropdown" style="display: none;">
-            <select class="search-dropdown" name="model">
-                <option value="">Select Model</option>
-                <option value="tf-idf">TF-IDF</option>
-                <option value="bm25">BM-25</option>
-            </select>
+<form  id="search-form" method="GET" action="/search/boolean/">
+    <div class="custom-search-container">
+        <div class="dropdown-wrapper">
+            <button type="button" class="icon-btn" id="model-settings-btn" aria-label="Model Settings">
+                <!-- Gear icon -->
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+            </button>
+            <div class="dropdown-content" id="model-dropdown" style="display: none;">
+                <select class="search-dropdown" name="model">
+                    <option value="">Select Model</option>
+                    <option value="tf-idf" selected>TF-IDF</option>
+                    <option value="bm25">BM-25</option>
+                </select>
+            </div>
         </div>
-    </div>
 
-    <div class="dropdown-wrapper">
-        <button type="button" class="icon-btn" id="expansion-btn" aria-label="Query Expansion Options">
-            <!-- Menu icon -->
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <line x1="3" y1="6" x2="21" y2="6" stroke="#000" stroke-width="2"/>
-                <line x1="3" y1="12" x2="21" y2="12" stroke="#000" stroke-width="2"/>
-                <line x1="3" y1="18" x2="21" y2="18" stroke="#000" stroke-width="2"/>
-            </svg>
-        </button>
-        <div class="dropdown-content" id="expansion-dropdown" style="display: none;">
-            <select class="search-dropdown" name="expansion">
-                <option value="">Select Expansion</option>
-                <option value="none">None</option>
-                <option value="synonyms">Synonyms</option>
-                <option value="embedding">Embedding</option>
-            </select>
+        <div class="dropdown-wrapper">
+            <button type="button" class="icon-btn" id="expansion-btn" aria-label="Query Expansion Options">
+                <!-- Menu icon -->
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <line x1="3" y1="6" x2="21" y2="6" stroke="#000" stroke-width="2"/>
+                    <line x1="3" y1="12" x2="21" y2="12" stroke="#000" stroke-width="2"/>
+                    <line x1="3" y1="18" x2="21" y2="18" stroke="#000" stroke-width="2"/>
+                </svg>
+            </button>
+            <div class="dropdown-content" id="expansion-dropdown" style="display: none;">
+                <select class="search-dropdown" name="expansion">
+                    <option value="">Select Expansion</option>
+                    <option value="none" selected>None</option>
+                    <option value="synonyms">Synonyms</option>
+                    <option value="embedding">Embedding</option>
+                </select>
+            </div>
         </div>
-    </div>
-    <form class="custom-search-form" method="GET">
-        <div class="custom-search-bar">
+        
+        <div class="custom-search-bar" style="height: 25px;">
             <input type="text" class="search-input" name="query" placeholder="Search..." required>
         </div>
-    </form>
-    <button type="submit" class="search-btn" aria-label="Search">
-        <!-- Magnifying glass SVG icon -->
-        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <circle cx="11" cy="11" r="8" stroke="#fff" stroke-width="2"/>
-        <line x1="21" y1="21" x2="16.65" y2="16.65" stroke="#fff" stroke-width="2"/>
-        </svg>
-    </button>
-</div>
+        <button type="submit" class="search-btn" aria-label="Search">
+            <!-- Magnifying glass SVG icon -->
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <circle cx="11" cy="11" r="8" stroke="#fff" stroke-width="2"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65" stroke="#fff" stroke-width="2"/>
+            </svg>
+        </button>
+    </div>
+</form>
+
 {% endblock %}
 {% block scripts %}
 {{ block.super }}

@@ -11,4 +11,6 @@ urlpatterns = [
     path('boolean_search_results/', views.boolean_search_results, name='boolean_search_results'),
 
     path('search/simple/',views.fetch_simple_search,name="fetch_simple_search"),
+    path('search/boolean/',views.fetch_boolean_search,name="fetch_boolean_search"),
+    path('search/field/',views.fetch_field_search,name="fetch_field_search"),
 ]

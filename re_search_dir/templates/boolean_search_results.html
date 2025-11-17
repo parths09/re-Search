@@ -6,15 +6,140 @@ Search
 {% endblock %}
 
 {% block content %}
-<html>
+<html lang="en">
 <head>
-<title>Page Title</title>
+    <meta charset="UTF-8" />
+    <title>Search Results</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f9f9f9;
+            color: #333;
+        }
+        .message {
+            margin-bottom: 20px;
+            font-size: 1em;
+            color: #555;
+        }
+        .corrected-query {
+            font-weight: bold;
+        }
+        .search-again-link {
+            margin-left: 10px;
+            font-size: 0.9em;
+            color: #0066cc;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+        .result {
+            padding: 15px;
+            margin-bottom: 15px;
+            background-color: #fff;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .title {
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .author {
+            font-style: italic;
+            color: #666;
+            margin-bottom: 10px;
+        }
+        .highlight {
+            background-color: #ffffcc;
+            padding: 8px;
+            border-radius: 3px;
+            margin-bottom: 10px;
+            white-space: pre-wrap;
+        }
+        .link {
+            font-size: 0.9em;
+            color: #0066cc;
+            text-decoration: none;
+        }
+        .link:hover {
+            text-decoration: underline;
+        }
+    </style>
 </head>
 <body>
+    <form  id="search-form" method="GET" action="/search/boolean/">
+        <div class="custom-search-container">
+            <div class="dropdown-wrapper">
+                <button type="button" class="icon-btn" id="model-settings-btn" aria-label="Model Settings">
+                    <!-- Gear icon -->
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path>
+                        <circle cx="12" cy="12" r="3"></circle>
+                    </svg>
+                </button>
+                <div class="dropdown-content" id="model-dropdown" style="display: none;">
+                    <select class="search-dropdown" name="model">
+                        <option value="">Select Model</option>
+                        <option value="tf-idf" selected>TF-IDF</option>
+                        <option value="bm25">BM-25</option>
+                    </select>
+                </div>
+            </div>
 
-<h1>This is a Heading</h1>
-<p>This is a paragraph.</p>
+            <div class="dropdown-wrapper">
+                <button type="button" class="icon-btn" id="expansion-btn" aria-label="Query Expansion Options">
+                    <!-- Menu icon -->
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <line x1="3" y1="6" x2="21" y2="6" stroke="#000" stroke-width="2"/>
+                        <line x1="3" y1="12" x2="21" y2="12" stroke="#000" stroke-width="2"/>
+                        <line x1="3" y1="18" x2="21" y2="18" stroke="#000" stroke-width="2"/>
+                    </svg>
+                </button>
+                <div class="dropdown-content" id="expansion-dropdown" style="display: none;">
+                    <select class="search-dropdown" name="expansion">
+                        <option value="">Select Expansion</option>
+                        <option value="none" selected>None</option>
+                        <option value="synonyms">Synonyms</option>
+                        <option value="embedding">Embedding</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="custom-search-bar" style="height: 25px;">
+                <input type="text" class="search-input" name="query" placeholder="Search..." required>
+            </div>
+            <button type="submit" class="search-btn" aria-label="Search">
+                <!-- Magnifying glass SVG icon -->
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <circle cx="11" cy="11" r="8" stroke="#fff" stroke-width="2"/>
+                <line x1="21" y1="21" x2="16.65" y2="16.65" stroke="#fff" stroke-width="2"/>
+                </svg>
+            </button>
+        </div>
+    </form>
 
+    <h1>Search Results</h1>
+    {% if change %}
+    <div class="message">
+        Showing results for <span class="corrected-query">{{ corrected_query }}</span>
+        <br>
+        <a href="{% url 'fetch_boolean_search' %}?query={{ query|urlencode }}&model={{ model }}&expansion={{ expansion }}&change=False" class="search-again-link">
+            Search for "{{ query }}" instead
+        </a>
+    </div>
+    {% endif %}
+    {% if results %}
+        {% for res in results %}
+            <div class="result">
+                <div class="title">{{ res.1 }}</div>
+                <div class="author">Author: {{ res.2 }} | ID: {{ res.0 }}</div>
+                <div class="highlight">{{ res.3 }}</div>
+                <a href="{{ res.4 }}" target="_blank" class="link">{{ res.4 }}</a>
+            </div>
+        {% endfor %}
+    {% else %}
+        <p>No results found.</p>
+    {% endif %}
 </body>
 </html>
 {% endblock %}

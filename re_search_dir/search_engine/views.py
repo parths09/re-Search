@@ -49,3 +49,63 @@ def fetch_simple_search(request):
                'model':model,
                'expansion':expansion}
     return render(request,"simple_search_results.html",context)
+
+
+def fetch_boolean_search(request):
+    model = request.GET.get('model', '')
+    expansion = request.GET.get('expansion', '')
+    query = request.GET.get('query', '')
+    change = request.GET.get('change','')
+    change = False if change=="False" else True
+    print(model,expansion,query,change,type(change))
+
+    results,change,corrected_query = get_documents(query,"boolean",model,expansion,change=change)
+    render_results = []
+    for i, hit in enumerate(results, 1):
+        result = hit['_source']
+        # print(f"{i}. {result.get('id','N/A')} {result.get('title', 'N/A')} ({result.get('author', 'N/A')})")
+        # print(f"   Abstract: {result.get('abstract', 'N/A')[:100]}")
+        # print(f"   Highlight: {hit.get('highlight', {}).get('body', [""])[0]}")
+        # print(f"   Link: {result.get('link', 'N/A')}")
+        # print()
+        render_results.append((result.get('id','N/A'),result.get('title', 'N/A'),result.get('author', 'N/A'),
+                               hit.get('highlight', {}).get('body', [""])[0],result.get('link', 'N/A')
+                               ))
+    context = {'results':render_results,
+               'change':change,
+               'corrected_query':corrected_query,
+               'query':query,
+               'model':model,
+               'expansion':expansion}
+    return render(request,"boolean_search_results.html",context)
+
+def fetch_field_search(request):
+    model = request.GET.get('model', '')
+    expansion = request.GET.get('expansion', '')
+    title = request.GET.get('title', '')
+    author = request.GET.get('author','')
+    body = request.GET.get('body','')
+    change = request.GET.get('change','')
+    query = [title,author,body]
+    change = False if change=="False" else True
+    print(model,expansion,query,change,type(change))
+
+    results,change,corrected_query = get_documents(query,"field",model,expansion,change=change)
+    render_results = []
+    for i, hit in enumerate(results, 1):
+        result = hit['_source']
+        print(f"{i}. {result.get('id','N/A')} {result.get('title', 'N/A')} ({result.get('author', 'N/A')})")
+        print(f"   Abstract: {result.get('abstract', 'N/A')[:100]}")
+        print(f"   Highlight: {hit.get('highlight', {}).get('body', [""])[0]}")
+        print(f"   Link: {result.get('link', 'N/A')}")
+        print()
+        render_results.append((result.get('id','N/A'),result.get('title', 'N/A'),result.get('author', 'N/A'),
+                               hit.get('highlight', {}).get('body', [""])[0],result.get('link', 'N/A')
+                               ))
+    context = {'results':render_results,
+               'change':change,
+               'corrected_query':corrected_query,
+               'query':query,
+               'model':model,
+               'expansion':expansion}
+    return render(request,"field_search_results.html",context)

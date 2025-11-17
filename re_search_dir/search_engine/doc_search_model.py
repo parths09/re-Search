@@ -30,7 +30,7 @@ def get_documents(query:str|list[str],method:str,model:str,expansion:str,num_res
 
     index_name = 'docstfidf' if model=='tf-idf' else 'docsbm25'
     corrected_query = ""
-    if(change is True):
+    if(change is True and method is not "field"):
         corrected_query=es_model.suggest_correction(query,index_name)
         if corrected_query!=query:
             print(f"Showing results for : '{corrected_query}'")
