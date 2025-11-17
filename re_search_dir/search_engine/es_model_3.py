@@ -16,6 +16,11 @@ try:
     nltk.data.find('tokenizers/punkt')
 except LookupError:
     nltk.download('punkt')
+    
+try:
+    nltk.data.find('tokenizers/punkt_tab')
+except LookupError:
+    nltk.download('punkt_tab')
 
 try:
     nltk.data.find('corpora/stopwords')
@@ -86,6 +91,14 @@ class docSearchModel:
                             "filter": [
                                 "lowercase"
                             ]
+                        },
+                        "trigram_analyzer": {
+                            "type": "custom",
+                            "tokenizer": "standard",
+                            "filter": [
+                                "lowercase",
+                                "shingle_filter"
+                            ]
                         }
                     },
                     "filter": {
@@ -96,6 +109,11 @@ class docSearchModel:
                         "english_stemmer": {
                             "type": "stemmer",
                             "language": "english"
+                        },
+                        "shingle_filter": {
+                            "type": "shingle",
+                            "min_shingle_size": 3,
+                            "max_shingle_size": 3
                         }
                     }
                 }
@@ -109,6 +127,7 @@ class docSearchModel:
                     "abstract": {"type": "text", "analyzer": "custom_english_analyzer"},
                     "abstract_suggest": {"type": "completion"}, # suggestion for abstract
                     "body": {"type": "text", "analyzer": "custom_english_analyzer", "term_vector": "with_positions_offsets"},
+                    "auto_corrections":{"type":"text","fields":{"trigram":{"type":"text","analyzer":"trigram_analyzer"}}},
                     "link":{"type":"text"}
                 }
             }
@@ -127,6 +146,7 @@ class docSearchModel:
         for i, doc in enumerate(tqdm(docs_data, desc="Indexing", unit="doc")):
             doc["title_suggest"] = doc.get("title", "") # Add completion suggest field for title
             doc["abstract_suggest"] = doc.get("abstract", "") # Add completion suggest field for abstract
+            doc["auto_corrections"] =  (doc.get("title", "") + doc.get("author", "") + doc.get("abstract", "")).strip() # Field for autocorrection
             self.es.index(
                 index=index_name,
                 id=i+1,
@@ -136,9 +156,123 @@ class docSearchModel:
         self.es.indices.refresh(index=index_name)
         logger.info(f"Indexed {len(docs_data)} docs into {index_name}")
 
+    def suggest_correction(self, query:str, index_name:str)->dict:
+        """Returns suggested correction for query"""
+        suggested_body ={
+            "suggest":{
+                "text":query,
+
+                "term_suggestion": {
+                    "term": {
+                        "field": "auto_corrections",
+                        "suggest_mode": "missing",
+                        "max_edits": 2,
+                        "prefix_length": 1,
+                        "min_word_length": 4,
+                        "min_doc_freq": 1,
+                        "size": 1
+                    },                 
+                },
+
+                "phrase_suggestion":{
+                    "phrase":{
+                        "field":"auto_corrections.trigram",
+                        "size":1,
+                        "gram_size":3,
+                        "confidence":0.5,
+                        "max_errors":4.0,
+                        "direct_generator":[{
+                            "field":"title",
+                            "suggest_mode":"always", # 'popular' , 'always'
+                            "min_word_length":3, # skip short words
+                            "min_doc_freq":1,
+                            'max_term_freq':10, # ignore very common terms
+                            #prefix_length":1 # number of initial characters that will not be corrected
+
+                        }],                    
+                        "collate": {                  # verify suggestion works
+                            "query": {
+                                "source": {
+                                    "match": {
+                                        "body": "{{suggestion}}"
+                                    }
+                                }
+                            },
+                            "prune": True
+                            }
+                    }
+                }
+            }
+        }
+        try:
+            corrections = {}
+            response=self.es.search(index=index_name,body=suggested_body)
+            # check phrase suggestions first
+            phrase_suggestions=response['suggest']['phrase_suggestion'][0]['options']
+
+            threshold = 0.01
+            if phrase_suggestions and phrase_suggestions[0]['score']>threshold:
+                return phrase_suggestions[0]['text']
+
+            # if phrase_suggestions:
+            #     corrections['phrase']=phrase_suggestions[0]['text']
+            # then check term suggestions
+            
+            term_suggestions=response['suggest']['term_suggestion']
+            # build from term suggestions
+            corrected_terms=[]
+            for term in term_suggestions:
+                if term['options']:
+                    corrected_terms.append(term['options'][0]['text'])
+                else:
+                    corrected_terms.append(term['text'])
+            corrected_query=' '.join(corrected_terms)
+            corrections['term']=corrected_query
+            return corrected_query 
+            # return corrections
+        except Exception as e:
+            logger.error(f"Error in suggestion: {e}")
+            return {}
+
     def query_data_bm25(self, q: str, q_num: int = 10,expansion: int = 0) -> List[Dict]:
         
         """Query BM25 index"""
+
+        corrected_query=self.suggest_correction(q,'docsbm25')
+        if corrected_query!=q:
+            print(f"Did you mean: {corrected_query}?")
+            change = False #ask user for confirmation
+            while True:
+                user_input = input("Type 'y' to accept, 'n' to keep original query: ").strip().lower()
+                if user_input == 'y':
+                    change = True
+                    break
+                elif user_input == 'n':
+                    break
+                else:
+                    print("Invalid input. Please type 'y' or 'n'.")
+            if change:
+                q=corrected_query
+        print(q)
+        # corrected_query=self.suggest_correction(q,'docsbm25')
+        # if corrected_query['phrase'] !=q and corrected_query['term']!=q:
+        #     print(f"Did you mean: {corrected_query}?")
+        #     print("1. Accept phrase correction")
+        #     print("2. Accept term correction")
+        #     print("3. Keep original query")
+        #     try:
+        #         choices = int(input("Enter your choice (1-3): ").strip())
+        #         if choices == 1:
+        #             q = corrected_query['phrase']
+        #         elif choices == 2:
+        #             q = corrected_query['term']
+        #         elif choices == 3:
+        #             pass
+        #         else:
+        #             print("Invalid choice. Keeping original query.")
+        #     except Exception as e:
+        #         print(f"Invalid input ({e}). Keeping original query.")
+
         results=[]
         if expansion==0:
             results = self._query_index('docsbm25', q, q_num)
@@ -159,6 +293,24 @@ class docSearchModel:
 
     def query_data_tfidf(self, q: str, q_num: int = 10,expansion: int = 0 ) -> List[Dict]:
         """Query TF-IDF index"""
+
+        corrected_query=self.suggest_correction(q,'docsbm25')
+        if corrected_query!=q:
+            print(f"Did you mean: {corrected_query}?")
+            change = False #ask user for confirmation
+            while True:
+                user_input = input("Type 'y' to accept, 'n' to keep original query: ").strip().lower()
+                if user_input == 'y':
+                    change = True
+                    break
+                elif user_input == 'n':
+                    break
+                else:
+                    print("Invalid input. Please type 'y' or 'n'.")
+
+                    choice = input("Enter your choice (1-6): ").strip()
+            if change:
+                q=corrected_query
         results=[]
         if expansion==0:
             results = self._query_index('docstfidf', q, q_num)

@@ -14,15 +14,15 @@ def retrieve_docs(query:str):
     #         model.es.indices.delete(index=index_name)
     #         print(f"Deleted existing index: {index_name}")
 
-    docs_data = get_docs_dict(max_docs=None)
-        
+    docs_data = None
     for index_name in ["docsbm25", "docstfidf"]:
         if not model.es.indices.exists(index=index_name):
-            model.create_index("docsbm25")
-            model.create_index("docstfidf")
-            
-            model.index_docs("docsbm25", docs_data)
-            model.index_docs("docstfidf", docs_data)
+
+            model.create_index(index_name)
+            if docs_data is None:
+                docs_data = get_docs_dict(max_docs=None) #load only once
+            model.index_docs(index_name, docs_data)
+
         else:
             print(f"{index_name} INDEX already exists !!!")
 
@@ -132,4 +132,5 @@ def retrieve_docs(query:str):
                     print(f"   Link: {result.get('link', 'N/A')}")
                     print()
 
-retrieve_docs("machine learning")
+if __name__ == "__main__":
+    retrieve_docs("machine learning")
