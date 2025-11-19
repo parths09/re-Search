@@ -9,6 +9,7 @@ Search
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
+    <link rel="stylesheet" href="{% static 'css/results.css' %}">
     <title>Search Results</title>
     <style>
         body {
@@ -118,7 +119,7 @@ Search
         </div>
     </form>
 
-    <h1>Search Results for {{query}}</h1>
+    <h1>Search Results for {{corrected_query}}</h1>
     {% if change %}
     <div class="message">
         Showing results for <span class="corrected-query">{{ corrected_query }}</span>
@@ -130,12 +131,24 @@ Search
     {% endif %}
     {% if results %}
         {% for res in results %}
-            <div class="result">
-                <div class="title">{{ res.1 }}</div>
-                <div class="author">Author: {{ res.2 }} | ID: {{ res.0 }}</div>
-                <div class="highlight">{{ res.3|safe }}</div>
-                <a href="{{ res.4 }}" target="_blank" class="link">{{ res.4 }}</a>
-            </div>
+            <article class="result-card">
+                <h2 class="result-title">
+                    <a href="{{ res.5 }}" target="_blank" rel="noopener noreferrer">
+                        {{ res.1 }}
+                    </a>
+                </h2>
+                <div class="result-meta">
+                    <span class="result-author">{{ res.2 }}</span>
+                    <span class="result-separator">•</span>
+                    <span class="result-id">ID: {{ res.0 }}</span>
+                </div>
+                <p class="result-highlight">
+                    {{ res.3|safe }}
+                </p>
+                <a href="{{ res.4 }}" target="_blank" rel="noopener noreferrer" class="result-link">
+                    PDF : {{ res.4 }}
+                </a>
+            </article>
         {% endfor %}
     {% else %}
         <p>No results found.</p>

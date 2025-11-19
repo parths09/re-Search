@@ -88,7 +88,7 @@ Search
         </div>
     </form>
 
-    <h1>Search Results for {{query}}</h1>
+    <h1>Search Results for {{corrected_query}}</h1>   
     {% if change %}
     <div class="message">
         Showing results for <span class="corrected-query">{{ corrected_query }}</span>
@@ -115,7 +115,7 @@ Search
                     {{ res.3|safe }}
                 </p>
                 <a href="{{ res.4 }}" target="_blank" rel="noopener noreferrer" class="result-link">
-                    {{ res.4 }}
+                    PDF : {{ res.4 }}
                 </a>
             </article>
         {% endfor %}
