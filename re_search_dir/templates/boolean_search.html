@@ -16,6 +16,7 @@ Search
                     <circle cx="12" cy="12" r="3"></circle>
                 </svg>
             </button>
+            <!-- <span class="tooltip-text">Select a Model</span> -->
             <div class="dropdown-content" id="model-dropdown" style="display: none;">
                 <select class="search-dropdown" name="model">
                     <option value="">Select Model</option>
@@ -60,4 +61,42 @@ Search
 {% endblock %}
 {% block scripts %}
 {{ block.super }}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('search-form');
+    const modelSelect = form.querySelector('select[name="model"]');
+    const expansionSelect = form.querySelector('select[name="expansion"]');
+    const submitBtn = form.querySelector('button[type="submit"]');
+
+    // Create and insert error message container
+    const errorMessage = document.createElement('p');
+    errorMessage.style.color = 'red';
+    errorMessage.style.fontWeight = 'bold';
+    errorMessage.style.display = 'none';
+    form.appendChild(errorMessage);
+
+    function validate() {
+        if (!modelSelect.value) {
+            errorMessage.textContent = 'Please select a valid model.';
+            errorMessage.style.display = 'block';
+            submitBtn.disabled = true;
+        } else if (!expansionSelect.value) {
+            errorMessage.textContent = 'Please select a valid expansion.';
+            errorMessage.style.display = 'block';
+            submitBtn.disabled = true;
+        } else {
+            errorMessage.style.display = 'none';
+            submitBtn.disabled = false;
+        }
+    }
+
+    // Initial validation on page load
+    validate();
+
+    // Validate on change
+    modelSelect.addEventListener('change', validate);
+    expansionSelect.addEventListener('change', validate);
+});
+</script>
+
 {% endblock %}

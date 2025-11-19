@@ -79,7 +79,7 @@ Search
                     </svg>
                 </button>
                 <div class="dropdown-content" id="model-dropdown" style="display: none;">
-                    <select class="search-dropdown" name="model">
+                    <select class="search-dropdown" name="model" required>
                         <option value="">Select Model</option>
                         <option value="tf-idf" selected>TF-IDF</option>
                         <option value="bm25">BM-25</option>
@@ -97,7 +97,7 @@ Search
                     </svg>
                 </button>
                 <div class="dropdown-content" id="expansion-dropdown" style="display: none;">
-                    <select class="search-dropdown" name="expansion">
+                    <select class="search-dropdown" name="expansion" required>
                         <option value="">Select Expansion</option>
                         <option value="none" selected>None</option>
                         <option value="synonyms">Synonyms</option>
@@ -119,7 +119,21 @@ Search
         </div>
     </form>
 
-    <h1>Search Results</h1>
+    <!-- <h1>Search Results for {{query}}</h1> -->
+    <h1>
+    Search Results: 
+    {% for item in query %}
+        {% if forloop.counter0 == 0 %}
+        Title: "{{ item }}"
+        {% elif forloop.counter0 == 1 %}
+        Author: "{{ item }}"
+        {% elif forloop.counter0 == 2 %}
+        Body: "{{ item }}"
+        {% endif %}
+        {% if not forloop.last %} | {% endif %}
+    {% endfor %}
+    </h1>
+
     {% if change %}
     <div class="message">
         Showing results for <span class="corrected-query">{{ corrected_query }}</span>
@@ -134,7 +148,7 @@ Search
             <div class="result">
                 <div class="title">{{ res.1 }}</div>
                 <div class="author">Author: {{ res.2 }} | ID: {{ res.0 }}</div>
-                <div class="highlight">{{ res.3 }}</div>
+                <div class="highlight">{{ res.3|safe }}</div>
                 <a href="{{ res.4 }}" target="_blank" class="link">{{ res.4 }}</a>
             </div>
         {% endfor %}

@@ -17,7 +17,7 @@ Search
                 </svg>
             </button>
             <div class="dropdown-content" id="model-dropdown" style="display: none;">
-                <select class="search-dropdown" name="model">
+                <select class="search-dropdown" name="model" required>
                     <option value="">Select Model</option>
                     <option value="tf-idf" selected>TF-IDF</option>
                     <option value="bm25">BM-25</option>
@@ -35,7 +35,7 @@ Search
                 </svg>
             </button>
             <div class="dropdown-content" id="expansion-dropdown" style="display: none;">
-                <select class="search-dropdown" name="expansion">
+                <select class="search-dropdown" name="expansion" required>
                     <option value="">Select Expansion</option>
                     <option value="none" selected>None</option>
                     <option value="synonyms">Synonyms</option>
@@ -60,4 +60,41 @@ Search
 {% endblock %}
 {% block scripts %}
 {{ block.super }}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('search-form');
+    const modelSelect = form.querySelector('select[name="model"]');
+    const expansionSelect = form.querySelector('select[name="expansion"]');
+    const submitBtn = form.querySelector('button[type="submit"]');
+
+    // Create and insert error message container
+    const errorMessage = document.createElement('p');
+    errorMessage.style.color = 'red';
+    errorMessage.style.fontWeight = 'bold';
+    errorMessage.style.display = 'none';
+    form.appendChild(errorMessage);
+
+    function validate() {
+        if (!modelSelect.value) {
+            errorMessage.textContent = 'Please select a valid model.';
+            errorMessage.style.display = 'block';
+            submitBtn.disabled = true;
+        } else if (!expansionSelect.value) {
+            errorMessage.textContent = 'Please select a valid expansion.';
+            errorMessage.style.display = 'block';
+            submitBtn.disabled = true;
+        } else {
+            errorMessage.style.display = 'none';
+            submitBtn.disabled = false;
+        }
+    }
+
+    // Initial validation on page load
+    validate();
+
+    // Validate on change
+    modelSelect.addEventListener('change', validate);
+    expansionSelect.addEventListener('change', validate);
+});
+</script>
 {% endblock %}

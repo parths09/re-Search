@@ -6,6 +6,9 @@ from .utils import get_docs_dict
 es_model = docSearchModel()
 docs_data = None
 for index_name in ["docsbm25", "docstfidf"]:
+    # if es_model.es.indices.exists(index=index_name):
+    #     es_model.es.indices.delete(index=index_name)
+    #     print(f"Deleted existing index: {index_name}")
     if not es_model.es.indices.exists(index=index_name):
 
         es_model.create_index(index_name)
