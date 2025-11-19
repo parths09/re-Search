@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block content %}
+<form method="GET" action="/search/field">
+    <!-- Control buttons at top -->
+
+
+    <!-- Three search bars -->
+    <div style="max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px;">
+        <div class="input-group input-group-big">
+            <label class="label">Title</label>
+            <input class="input--style-1" type="text" name="title" placeholder="Search by title..." style="padding-left: 150px;">
+        </div>
+        <div class="input-group input-group-big">
+            <label class="label">Author</label>
+            <input class="input--style-1" type="text" name="author" placeholder="Search by author..." style="padding-left: 150px;">
+        </div>
+        <div class="input-group input-group-big">
+            <label class="label">Body</label>
+            <input class="input--style-1" type="text" name="body" placeholder="Search in body..." style="padding-left: 150px;">
+        </div>
+    </div>
+
+    <div style="display: flex; justify-content: center; gap: 20px; margin-bottom: 40px;margin-top: 34px;">
+        <button type="button" class="control-btn" style="position: relative; right: auto;">
+            <svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+            <input type="hidden" name="model" value="tf-idf">
+            <div class="dropdown-menu">
+                <div class="dropdown-item selected" data-value="tf-idf">TF-IDF</div>
+                <div class="dropdown-item" data-value="bm25">BM-25</div>
+            </div>
+        </button>
+        <button type="button" class="control-btn" style="position: relative; right: auto;">
+            <svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20"/><circle cx="12" cy="12" r="4"/></svg>
+            <input type="hidden" name="expansion" value="none">
+            <div class="dropdown-menu">
+                <div class="dropdown-item selected" data-value="none">None</div>
+                <div class="dropdown-item" data-value="synonyms">Synonyms</div>
+                <div class="dropdown-item" data-value="embedding">Embedding</div>
+            </div>
+        </button>
+    </div>
+    
+    <input type="hidden" name="change" value="False">
+</form>
+{% endblock %}

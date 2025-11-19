@@ -2,16 +2,16 @@ from django.shortcuts import render,redirect
 from django.http import HttpResponse
 from .doc_search_model import get_documents
 def home(request):
-    return render(request,"simple_search.html")
+    return render(request,"new_simple_search.html")
 
 def simple_search(request):
-    return render(request,"simple_search.html")
+    return render(request,"new_simple_search.html")
 
 def field_search(request):
-    return render(request,"field_search.html")
+    return render(request,"new_field_search.html")
 
 def boolean_search(request):
-    return render(request,"boolean_search.html")
+    return render(request,"new_boolean_search.html")
 
 def simple_search_results(request):
     return render(request,"simple_search_results.html")
