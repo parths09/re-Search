@@ -9,10 +9,10 @@ def retrieve_docs(query:str):
     model = docSearchModel()
 
     # deleting existing indices
-    # for index_name in ["docsbm25", "docstfidf"]:
-    #     if model.es.indices.exists(index=index_name):
-    #         model.es.indices.delete(index=index_name)
-    #         print(f"Deleted existing index: {index_name}")
+    for index_name in ["docsbm25", "docstfidf"]:
+        if model.es.indices.exists(index=index_name):
+            model.es.indices.delete(index=index_name)
+            print(f"Deleted existing index: {index_name}")
 
     docs_data = None
     for index_name in ["docsbm25", "docstfidf"]:

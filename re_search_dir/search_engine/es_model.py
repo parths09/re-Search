@@ -343,9 +343,10 @@ class docSearchModel:
             "highlight": {
                 "fields": {
                     "body": {
-                        "fragment_size": 200,
+                        "fragment_size": 500,
                         "number_of_fragments": 1,
-                        "no_match_size": 200
+                        "no_match_size": 500,
+                        "pre_tags" : ["<b>"], "post_tags" : ["</b>"]
                     }
                 }
             }
@@ -380,9 +381,10 @@ class docSearchModel:
             "highlight": {
                 "fields": {
                     "body": {
-                        "fragment_size": 200,
+                        "fragment_size": 500,
                         "number_of_fragments": 1,
-                        "no_match_size": 200
+                        "no_match_size": 500,
+                        "pre_tags" : ["<b>"], "post_tags" : ["</b>"]
                     }
                 }
             }
@@ -410,9 +412,10 @@ class docSearchModel:
             "highlight": {
                 "fields": {
                     "body": {
-                        "fragment_size": 200,
+                        "fragment_size": 500,
                         "number_of_fragments": 1,
-                        "no_match_size": 200
+                        "no_match_size": 500,
+                        "pre_tags" : ["<b>"], "post_tags" : ["</b>"]
                     }
                 }
             }
@@ -454,9 +457,10 @@ class docSearchModel:
             "highlight": {
                 "fields": {
                     "body": {
-                        "fragment_size": 200,
+                        "fragment_size": 500,
                         "number_of_fragments": 1,
-                        "no_match_size": 200
+                        "no_match_size": 500,
+                        "pre_tags" : ["<b>"], "post_tags" : ["</b>"]
                     }
                 }
             }
