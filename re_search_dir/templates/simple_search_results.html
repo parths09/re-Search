@@ -1,18 +1,20 @@
 {% extends "index.html" %}
 {% load static %}
-<link rel="stylesheet" href="{% static 'search_engine/templates/styles.css' %}">
+<link rel="stylesheet" href="{% static 'templates/styles.css' %}">
+
 {% block title %}
 Search
 {% endblock %}
 
 {% block content %}
 <html lang="en">
-<head>
+<head>  
     <meta charset="UTF-8" />
+    <link rel="stylesheet" href="{% static 'css/results.css' %}">
     <title>Search Results</title>
     <style>
         body {
-            font-family: Arial, sans-serif;
+            font-family: Arial, sans-serif;r.css'
             margin: 20px;
             background-color: #f9f9f9;
             color: #333;
@@ -30,38 +32,6 @@ Search
             font-size: 0.9em;
             color: #0066cc;
             cursor: pointer;
-            text-decoration: underline;
-        }
-        .result {
-            padding: 15px;
-            margin-bottom: 15px;
-            background-color: #fff;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-        }
-        .title {
-            font-size: 1.2em;
-            font-weight: bold;
-            margin-bottom: 5px;
-        }
-        .author {
-            font-style: italic;
-            color: #666;
-            margin-bottom: 10px;
-        }
-        .highlight {
-            background-color: #ffffcc;
-            padding: 8px;
-            border-radius: 3px;
-            margin-bottom: 10px;
-            white-space: pre-wrap;
-        }
-        .link {
-            font-size: 0.9em;
-            color: #0066cc;
-            text-decoration: none;
-        }
-        .link:hover {
             text-decoration: underline;
         }
     </style>
@@ -130,12 +100,24 @@ Search
     {% endif %}
     {% if results %}
         {% for res in results %}
-            <div class="result">
-                <div class="title">{{ res.1 }}</div>
-                <div class="author">Author: {{ res.2 }} | ID: {{ res.0 }}</div>
-                <div class="highlight">{{ res.3|safe }}</div>
-                <a href="{{ res.4 }}" target="_blank" class="link">{{ res.4 }}</a>
-            </div>
+            <article class="result-card">
+                <h2 class="result-title">
+                    <a href="{{ res.5 }}" target="_blank" rel="noopener noreferrer">
+                        {{ res.1 }}
+                    </a>
+                </h2>
+                <div class="result-meta">
+                    <span class="result-author">{{ res.2 }}</span>
+                    <span class="result-separator">•</span>
+                    <span class="result-id">ID: {{ res.0 }}</span>
+                </div>
+                <p class="result-highlight">
+                    {{ res.3|safe }}
+                </p>
+                <a href="{{ res.4 }}" target="_blank" rel="noopener noreferrer" class="result-link">
+                    {{ res.4 }}
+                </a>
+            </article>
         {% endfor %}
     {% else %}
         <p>No results found.</p>

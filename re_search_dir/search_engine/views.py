@@ -39,8 +39,11 @@ def fetch_simple_search(request):
         # print(f"   Highlight: {hit.get('highlight', {}).get('body', [""])[0]}")
         # print(f"   Link: {result.get('link', 'N/A')}")
         # print()
+        pdf_link = result.get('link', 'N/A')
+        page_link = pdf_link.replace('pdf','abs')
         render_results.append((result.get('id','N/A'),result.get('title', 'N/A'),result.get('author', 'N/A'),
-                               hit.get('highlight', {}).get('abstract', [""])[0].replace("-\n","").replace("\n"," "),result.get('link', 'N/A')
+                               hit.get('highlight', {}).get('abstract', [""])[0].replace("-\n",""),result.get('link', 'N/A'),
+                               page_link,
                                ))
     context = {'results':render_results,
                'change':change,
