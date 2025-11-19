@@ -26,10 +26,10 @@ def get_documents(query:str|list[str],method:str,model:str,expansion:str,num_res
         raise Exception(f"{method} is not a valid method!!!")
     if(model not in ["tf-idf","bm25"]):
         raise Exception(f"{model} is not a valid model!!!")
-    if(expansion not in ["none","synonymns","embedding"]):
+    if(expansion not in ["none","synonyms","embedding"]):
         raise Exception(f"{expansion} is not a valid expansion!!!")
 
-    expansion_num = {"none":0,"synonymns":1,"embedding":2}
+    expansion_num = {"none":0,"synonyms":1,"embedding":2}
 
     index_name = 'docstfidf' if model=='tf-idf' else 'docsbm25'
     corrected_query = ""

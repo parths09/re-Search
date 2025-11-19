@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% block content %}
-<form method="GET" action="/search/field">
+<form method="GET" id="field-search" action="/search/field">
     <!-- Control buttons at top -->
 
 
@@ -39,7 +39,27 @@
             </div>
         </button>
     </div>
-    
-    <input type="hidden" name="change" value="False">
+    <input type="hidden" name="change" value="True">
+
+    <script>
+        document.getElementById('field-search').addEventListener('submit', function(e) {
+            var title = document.querySelector('input[name="title"]').value.trim();
+            var author = document.querySelector('input[name="author"]').value.trim();
+            var body = document.querySelector('input[name="body"]').value.trim();
+            if (!title && !author && !body) {
+                alert("Please fill in at least one field.");
+                e.preventDefault();
+            }
+        });
+        // Add event listeners to all input fields to catch Enter key presses
+        document.querySelectorAll('#field-search input[type="text"]').forEach(function(input) {
+            input.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault(); // Prevent default Enter submission
+                    document.getElementById('field-search').requestSubmit(); // Trigger custom submit (runs above validation)
+                }
+            });
+        });
+    </script>
 </form>
 {% endblock %}

@@ -1,16 +1,26 @@
 :root {
-    --bg-color: #f5f7fb;
-    --card-bg: #ffffff;
-    --text-main: #1f2933;
-    --text-muted: #6b7280;
-    --accent: #2563eb;
-    --accent-soft: #eff3ff;
-    --border-subtle: #e5e7eb;
-    --shadow-soft: 0 8px 24px rgba(15, 23, 42, 0.08);
+    /* Deep blue and gold color scheme to match the background */
+    --bg-color: #0d1b2a;              /* Deep navy blue matching the background */
+    --card-bg: #1b2838;               /* Slightly lighter blue for cards (semi-transparent feel) */
+    --card-bg-hover: #243447;         /* Lighter on hover */
+    --text-main: #e8e8e8;             /* Light gray for primary text */
+    --text-muted: #9ca3af;            /* Muted gray for secondary text */
+    --accent: #d4af37;                /* Rich gold matching the image accents */
+    --accent-hover: #f4d03f;          /* Brighter gold on hover */
+    --accent-soft: rgba(212, 175, 55, 0.15); /* Soft gold background */
+    --border-subtle: #2d3f54;         /* Dark blue-gray for subtle borders */
+    --border-accent: rgba(212, 175, 55, 0.3); /* Gold-tinted borders */
+    --shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.4); /* Deeper shadows for dark bg */
+    --shadow-hover: 0 14px 35px rgba(0, 0, 0, 0.5); /* Enhanced shadow on hover */
     --radius-lg: 12px;
     --radius-md: 8px;
     --transition-fast: 0.18s ease-out;
     --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    
+    /* Additional colors for better contrast */
+    --green-accent: #10b981;          /* Emerald green for links */
+    --green-bg: rgba(16, 185, 129, 0.1); /* Soft green background */
+    --separator-color: #4b5563;       /* Gray separator */
 }
 
 *,
@@ -19,99 +29,55 @@
     box-sizing: border-box;
 }
 
+/* Base body styles if needed */
 body {
-    margin: 0;
-    font-family: var(--font-sans);
-    background: radial-gradient(circle at top, #eef2ff, #f5f7fb);
+    background-color: var(--bg-color);
     color: var(--text-main);
+    font-family: var(--font-sans);
 }
 
-/* Page layout */
-
-.search-page {
-    max-width: 960px;
-    margin: 32px auto 64px;
-    padding: 0 16px;
+.search-results-title {
+    font-size: 1.8rem;
+    color: var(--text-main);
+    margin-bottom: 12px;
 }
 
-/* Header / search bar */
-
-.search-header {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    margin-bottom: 24px;
+.search-results-title .search-results-query {
+    color: var(--accent);
+    font-weight: 600;
 }
 
-.logo {
-    font-weight: 700;
-    font-size: 1.4rem;
-    letter-spacing: 0.03em;
+.message {
+    margin-bottom: 20px;
+    font-size: 1em;
+    color: var(--text-muted);
+    background-color: var(--accent-soft);
+    padding: 12px 16px;
+    border-radius: var(--radius-md);
+    border-left: 4px solid var(--accent);
+}
+
+.message .corrected-query {
+    color: var(--accent);
+    font-weight: bold;
+}
+
+.search-again-link {
+    margin-left: 10px;
+    font-size: 0.9em;
+    color: var(--accent-hover);
+    cursor: pointer;
+    text-decoration: underline;
+    transition: color var(--transition-fast);
+}
+
+.search-again-link:hover {
     color: var(--accent);
 }
 
-.search-form {
-    flex: 1;
-    display: flex;
-    gap: 8px;
-    background: rgba(255, 255, 255, 0.85);
-    padding: 6px 8px;
-    border-radius: 999px;
-    border: 1px solid rgba(148, 163, 184, 0.4);
-    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
-    backdrop-filter: blur(12px);
-}
-
-.search-form input[type="text"] {
-    flex: 1;
-    border: none;
-    background: transparent;
-    padding: 8px 12px;
-    font-size: 0.95rem;
-    outline: none;
-    color: var(--text-main);
-}
-
-.search-form input::placeholder {
-    color: #9ca3af;
-}
-
-.search-form button {
-    border: none;
-    border-radius: 999px;
-    padding: 8px 18px;
-    font-size: 0.9rem;
-    font-weight: 500;
-    background: var(--accent);
-    color: #ffffff;
-    cursor: pointer;
-    transition: background var(--transition-fast), box-shadow var(--transition-fast),
-                transform var(--transition-fast);
-}
-
-.search-form button:hover {
-    background: #1d4ed8;
-    box-shadow: 0 8px 18px rgba(37, 99, 235, 0.35);
-    transform: translateY(-1px);
-}
-
-.search-form button:active {
-    transform: translateY(0);
-    box-shadow: none;
-}
-
-/* Results list */
-
-.search-results {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
-/* Individual result */
-
+/* Individual result card */
 .result-card {
-    background: var(--card-bg);
+    /* background: var(--card-bg); */
     border-radius: var(--radius-lg);
     padding: 14px 18px;
     border: 1px solid var(--border-subtle);
@@ -124,12 +90,11 @@ body {
     margin-bottom: 1rem;
 }
 
-
 .result-card:hover {
     transform: translateY(-2px);
-    box-shadow: 0 14px 35px rgba(15, 23, 42, 0.14);
-    border-color: rgba(37, 99, 235, 0.35);
-    background-color: #ffffff;
+    box-shadow: var(--shadow-hover);
+    border-color: var(--border-accent);
+    background-color: var(--card-bg-hover);
 }
 
 .result-card:hover::before {
@@ -137,7 +102,6 @@ body {
 }
 
 /* Title & link */
-
 .result-title {
     margin: 0 0 4px;
     font-size: 1.05rem;
@@ -148,29 +112,24 @@ body {
 .result-title a {
     color: var(--accent);
     text-decoration: none;
-    padding-bottom: 1px;
     border-bottom: 1px solid transparent;
-    transition: color var(--transition-fast), border-color var(--transition-fast);
-}
-
-.result-title a {
-    color: var(--accent);
-    text-decoration: none;
-    border-bottom: 1px solid transparent;
-    transition: border-color 0.18s ease-out;
+    transition: color var(--transition-fast), 
+                border-color var(--transition-fast);
 }
 
 .result-title a:hover {
+    color: var(--accent-hover);
     text-decoration: underline;
-    text-decoration-thickness: 2px; /* optional, looks nicer */
+    text-decoration-thickness: 2px;
+    text-decoration-color: var(--accent-hover);
 }
-/* Visited color: purple */
-/* .result-title a:visited {
-    color: #6b21a8; 
-}  */
+
+/* Visited color: slightly muted gold */
+.result-title a:visited {
+    color: #b8953d;
+}
 
 /* Meta line */
-
 .result-meta {
     display: flex;
     flex-wrap: wrap;
@@ -183,37 +142,45 @@ body {
 
 .result-author {
     font-weight: 500;
+    color: var(--text-main);
 }
 
 .result-separator {
-    color: #d1d5db;
+    color: var(--separator-color);
 }
 
 .result-id {
-    font-family: "SF Mono", ui-monospace, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
-        monospace;
+    font-family: "SF Mono", ui-monospace, Menlo, Monaco, Consolas, 
+                 "Liberation Mono", "Courier New", monospace;
+    color: var(--text-muted);
 }
 
 /* Highlight / snippet */
-
 .result-highlight {
     margin: 4px 0 6px;
     font-size: 0.9rem;
     line-height: 1.5;
-    color: #374151;
+    color: var(--text-main);
 }
 
 /* URL line */
-
 .result-link {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     font-size: 0.8rem;
-    color: #047857;
+    color: var(--green-accent);
     text-decoration: none;
-    background: #ecfdf3;
+    background: var(--green-bg);
     padding: 4px 8px;
     border-radius: var(--radius-md);
-    border: 1px solid
+    border: 1px solid rgba(16, 185, 129, 0.2);
+    transition: background-color var(--transition-fast),
+                border-color var(--transition-fast);
+}
+
+.result-link:hover {
+    background: rgba(16, 185, 129, 0.15);
+    border-color: rgba(16, 185, 129, 0.4);
+    color: #34d399;
 }

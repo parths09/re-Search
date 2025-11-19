@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}re-Search{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/results.css' %}">
     <style>
         :root {
             --primary-color: #6c7ae0;
@@ -45,11 +46,11 @@
         .navbar {
             background: transparent;
             padding: 25px 40px;
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            z-index: 1000;
+            /* position: fixed; */
+            /* top: 0; */
+            /* left: 0; */
+            /* right: 0; */
+            /* z-index: 1000; */
             display: flex;
             gap: 40px;
             align-items: center;
@@ -97,7 +98,7 @@
         /* Page Wrapper */
         .page-wrapper {
             min-height: 100vh;
-            padding: 140px 20px 60px;
+            padding: 20px 20px 60px;
             display: flex;
             align-items: flex-start;
             justify-content: center;
@@ -390,9 +391,9 @@
 <body>
     <!-- Navigation Bar -->
     <div class="navbar">
-        <a href="{% url 'simple_search' %}" {% if request.path == '/' %}class="active"{% endif %}>Simple Search</a>
-        <a href="{% url 'field_search' %}" {% if request.path == '/field_search/' %}class="active"{% endif %}>Field Search</a>
-        <a href="{% url 'boolean_search' %}" {% if request.path == '/boolean_search/' %}class="active"{% endif %}>Boolean Search</a>
+        <a href="{% url 'simple_search' %}" {% if request.path == '/' or request.path == '/search/simple/' %}class="active"{% endif %}>Simple Search</a>
+        <a href="{% url 'field_search' %}" {% if request.path == '/field_search/' or request.path == '/search/field/' %}class="active"{% endif %}>Field Search</a>
+        <a href="{% url 'boolean_search' %}" {% if request.path == '/boolean_search/' or request.path == '/search/boolean/' %}class="active"{% endif %}>Boolean Search</a>
     </div>
 
     <!-- Main Content -->
