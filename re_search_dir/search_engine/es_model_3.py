@@ -6,6 +6,7 @@ import logging
 from tqdm import tqdm
 
 from bool_query_parser import parse_boolean_query_final
+from fast_query_expansion import FastQueryExpander
 
 from sentence_transformers import SentenceTransformer
 import torch
@@ -65,6 +66,21 @@ class docSearchModel:
         # self.device ='cpu'  # Force CPU usage
         
         self.embedding_model = SentenceTransformer('allenai/specter2_base', device=self.device)
+        
+        try:
+            
+            self.query_expander = FastQueryExpander(
+                embedding_model=self.embedding_model,
+                cache_dir='embeddings_cache',
+                cache_prefix='arxiv'
+            )
+            logger.info("Fast query expansion enabled")
+
+        except Exception as e:
+            logger.warning(f"Could not load precomputed embeddings: {e}")
+            logger.warning("Falling back to original query expansion")
+            self.query_expander = None
+
         logging.getLogger('elastic_transport').setLevel(logging.WARNING)
         logging.getLogger('elasticsearch').setLevel(logging.WARNING)
 
@@ -518,9 +534,26 @@ class docSearchModel:
             return expanded_query
         return query
 
-    #query expansion using embeddings - to be implemented
-
+    #query expansion using embeddings - load precomputed embeddings if available
     def query_expansion_embedding(self, query: str, index_name: str, k: int = 3) -> str:
+        """Expand query using precomputed embeddings (fast) or fallback to original."""
+    
+        if hasattr(self, 'query_expander') and self.query_expander is not None:
+            try:
+                logger.info("Using fast query expansion with precomputed embeddings")
+                return self.query_expander.expand_query_fast(
+                    query=query, 
+                    k=k, 
+                    similarity_threshold=0.65
+                )
+            except Exception as e:
+                logger.warning(f"Fast expansion failed: {e}, falling back to original")
+
+        logger.info("Using original document-based expansion")
+        return self.fallback_query_expansion_embedding(query, index_name, k)
+    
+    # Fallback to original method
+    def fallback_query_expansion_embedding(self, query: str, index_name: str, k: int = 3) -> str:
         """Expand query using document-based term extraction"""
         logger.info(f"Expanding query: '{query}'")
         

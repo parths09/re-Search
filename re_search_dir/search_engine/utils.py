@@ -1,10 +1,18 @@
+from typing import Optional
 import pandas as pd
 import os
 from tqdm import tqdm
-data = pd.read_csv("../arXiv-DataFrame.csv",index_col=0)
-data_cs = data[data["Primary Category"].apply(lambda x:x[:2])=="cs"]
 
-def get_docs_dict(directory:str="preprocessed_docs",df = data_cs,max_docs:int=None):
+def get_docs_dict(directory:str="preprocessed_docs",df: Optional[pd.DataFrame]=None,max_docs:int=None):
+    if df is None:
+        #check path exists
+        if not os.path.exists("../arXiv-DataFrame.csv"):
+            raise Exception("arXiv-DataFrame.csv not found in parent directory")
+        
+        data = pd.read_csv("../arXiv-DataFrame.csv",index_col=0)
+        data_cs = data[data["Primary Category"].apply(lambda x:x[:2])=="cs"]
+        df = data_cs
+        
     doc_list = []
     if(max_docs==None):
         max_docs = len(os.listdir(directory))
