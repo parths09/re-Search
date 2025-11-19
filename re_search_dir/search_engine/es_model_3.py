@@ -125,9 +125,9 @@ class docSearchModel:
                     "title": {"type": "text"}, 
                     "title_suggest": {"type":"completion"}, # suggestion for title
                     "author": {"type": "text"},
-                    "abstract": {"type": "text", "analyzer": "custom_english_analyzer"},
+                    "abstract": {"type": "text", "analyzer": "custom_english_analyzer", "term_vector": "with_positions_offsets"}, # add term vector for highlight
                     "abstract_suggest": {"type": "completion"}, # suggestion for abstract
-                    "body": {"type": "text", "analyzer": "custom_english_analyzer", "term_vector": "with_positions_offsets"},
+                    "body": {"type": "text", "analyzer": "custom_english_analyzer", "term_vector": "with_positions_offsets"}, # add term vector for highlight
                     "auto_corrections":{"type":"text","fields":{"trigram":{"type":"text","analyzer":"trigram_analyzer"}}},
                     "link":{"type":"text"}
                 }
@@ -340,11 +340,18 @@ class docSearchModel:
         search_body = {
             "query": bool_query,
             "highlight": {
+                "require_field_match": False,
                 "fields": {
                     "body": {
-                        "fragment_size": 200,
+                        "fragment_size": 500,
                         "number_of_fragments": 1,
-                        "no_match_size": 200,
+                        "no_match_size": 500,
+                        "pre_tags" : ["<b>"], "post_tags" : ["</b>"] 
+                    },
+                    "abstract": {
+                        "fragment_size": 500,
+                        "number_of_fragments": 1,
+                        "no_match_size": 500,
                         "pre_tags" : ["<b>"], "post_tags" : ["</b>"] 
                     }
                 }
@@ -378,12 +385,19 @@ class docSearchModel:
                 }
             },
             "highlight": {
+                "require_field_match": False,
                 "fields": {
                     "body": {
                         "fragment_size": 200,
                         "number_of_fragments": 1,
                         "no_match_size": 200,
                         "pre_tags" : ["<b>"], "post_tags" : ["</b>"]
+                    },
+                    "abstract": {
+                        "fragment_size": 500,
+                        "number_of_fragments": 1,
+                        "no_match_size": 500,
+                        "pre_tags" : ["<b>"], "post_tags" : ["</b>"] 
                     }
                 }
             }
@@ -409,12 +423,19 @@ class docSearchModel:
                 }
             },
             "highlight": {
+                "require_field_match": False,
                 "fields": {
                     "body": {
                         "fragment_size": 200,
                         "number_of_fragments": 1,
                         "no_match_size": 200,
                         "pre_tags" : ["<b>"], "post_tags" : ["</b>"]
+                    },
+                    "abstract": {
+                        "fragment_size": 500,
+                        "number_of_fragments": 1,
+                        "no_match_size": 500,
+                        "pre_tags" : ["<b>"], "post_tags" : ["</b>"] 
                     }
                 }
             }
@@ -455,11 +476,18 @@ class docSearchModel:
             },
             "highlight": {
                 "fields": {
+                    "require_field_match": False,
                     "body": {
                         "fragment_size": 200,
                         "number_of_fragments": 1,
                         "no_match_size": 200,
                         "pre_tags" : ["<b>"], "post_tags" : ["</b>"]
+                    },
+                    "abstract": {
+                        "fragment_size": 500,
+                        "number_of_fragments": 1,
+                        "no_match_size": 500,
+                        "pre_tags" : ["<b>"], "post_tags" : ["</b>"] 
                     }
                 }
             }

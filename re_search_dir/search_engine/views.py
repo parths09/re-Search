@@ -40,7 +40,7 @@ def fetch_simple_search(request):
         # print(f"   Link: {result.get('link', 'N/A')}")
         # print()
         render_results.append((result.get('id','N/A'),result.get('title', 'N/A'),result.get('author', 'N/A'),
-                               hit.get('highlight', {}).get('body', [""])[0].replace("\n"," "),result.get('link', 'N/A')
+                               hit.get('highlight', {}).get('abstract', [""])[0].replace("-\n","").replace("\n"," "),result.get('link', 'N/A')
                                ))
     context = {'results':render_results,
                'change':change,
@@ -69,7 +69,7 @@ def fetch_boolean_search(request):
         # print(f"   Link: {result.get('link', 'N/A')}")
         # print()
         render_results.append((result.get('id','N/A'),result.get('title', 'N/A'),result.get('author', 'N/A'),
-                               hit.get('highlight', {}).get('body', [""])[0],result.get('link', 'N/A')
+                               hit.get('highlight', {}).get('abstract', [""])[0].replace("-\n","").replace("\n"," "),result.get('link', 'N/A')
                                ))
     context = {'results':render_results,
                'change':change,
@@ -100,7 +100,7 @@ def fetch_field_search(request):
         print(f"   Link: {result.get('link', 'N/A')}")
         print()
         render_results.append((result.get('id','N/A'),result.get('title', 'N/A'),result.get('author', 'N/A'),
-                               hit.get('highlight', {}).get('body', [""])[0],result.get('link', 'N/A')
+                               hit.get('highlight', {}).get('abstract', [""])[0].replace("-\n","").replace("\n"," "),result.get('link', 'N/A')
                                ))
     context = {'results':render_results,
                'change':change,

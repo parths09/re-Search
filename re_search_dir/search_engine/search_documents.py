@@ -9,10 +9,10 @@ def retrieve_docs(query:str):
     model = docSearchModel()
 
     # deleting existing indices
-    for index_name in ["docsbm25", "docstfidf"]:
-        if model.es.indices.exists(index=index_name):
-            model.es.indices.delete(index=index_name)
-            print(f"Deleted existing index: {index_name}")
+    # for index_name in ["docsbm25", "docstfidf"]:
+    #     if model.es.indices.exists(index=index_name):
+    #         model.es.indices.delete(index=index_name)
+    #         print(f"Deleted existing index: {index_name}")
 
     docs_data = None
     for index_name in ["docsbm25", "docstfidf"]:
@@ -68,6 +68,7 @@ def retrieve_docs(query:str):
                     print(f"{i}. {result.get('id','N/A')} {result.get('title', 'N/A')} ({result.get('author', 'N/A')})")
                     print(f"   Abstract: {result.get('abstract', 'N/A')[:100]}")
                     print(f"   Highlight: {hit.get('highlight', {}).get('body', [""])[0]}")
+                    print(f"   Highlight-abstract: {hit.get('highlight', {}).get('abstract', [""])[0]}")
                     print(f"   Link: {result.get('link', 'N/A')}")
                     print()
             elif choice=='4':
@@ -84,6 +85,7 @@ def retrieve_docs(query:str):
                     print(f"{i}. {result.get('id','N/A')} {result.get('title', 'N/A')} ({result.get('author', 'N/A')})")
                     print(f"   Abstract: {result.get('abstract', 'N/A')[:100]}")
                     print(f"   Highlight: {hit.get('highlight', {}).get('body', [""])[0]}")
+                    print(f"   Highlight-abstract: {hit.get('highlight', {}).get('abstract', [""])[0]}")
                     print(f"   Link: {result.get('link', 'N/A')}")
                     print()
             else:
@@ -129,6 +131,7 @@ def retrieve_docs(query:str):
                     print(f"{i}. {result.get('id','N/A')} {result.get('title', 'N/A')} ({result.get('author', 'N/A')})")
                     print(f"   Abstract: {result.get('abstract', 'N/A')[:100]}")
                     print(f"   Highlight: {hit.get('highlight', {}).get('body', [""])[0]}")
+                    print(f"   Highlight-abstract: {hit.get('highlight', {}).get('abstract', [""])[0]}")
                     print(f"   Link: {result.get('link', 'N/A')}")
                     print()
 
