@@ -12,4 +12,4 @@ re_search_dir/search_engine/es_model_3 copy.py
 re_search_dir/search_engine/test_files
 extract.py
 ir_project_code.txt
-embeddings_cache/arxiv_term_map.pkl
+embeddings/arxiv_term_map.pkl
