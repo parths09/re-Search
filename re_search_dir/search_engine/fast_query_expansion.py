@@ -4,6 +4,7 @@ Updated Query Expansion Module using Precomputed Embeddings
 This module integrates with precomputed term embeddings for fast query expansion.
 """
 
+import os
 from sklearn.metrics.pairwise import cosine_similarity
 import numpy as np
 import logging
@@ -24,7 +25,7 @@ class FastQueryExpander:
                  embedding_model,
                  term_embedding_map=None,
                  metadata=None,
-                 cache_dir='embeddings_cache',
+                 cache_dir='embeddings',
                  cache_prefix='arxiv'):
         
         """Initialize the query expander."""
@@ -52,15 +53,17 @@ class FastQueryExpander:
     
     @staticmethod
 
-    def load_embeddings(output_dir: str = 'embeddings_cache', 
+    def load_embeddings(output_dir: str = 'embeddings', 
                        prefix: str = 'default') -> Tuple[Dict[str, np.ndarray], Dict]:
         """
         Load preprocessed embeddings from disk.
         """
         output_path = Path(output_dir)
-        
         # Load from pickle (fastest)
-        mapping_file = output_path / f'{prefix}_term_map.pkl'
+        path = os.getcwd()
+        mapping_file = os.path.join(path, output_dir, f'{prefix}_term_map.pkl')
+        if not os.path.exists(mapping_file):
+            raise FileNotFoundError(f"Term mapping file not found: {mapping_file}")
         logger.info(f"Loading term embeddings from {mapping_file}...")
         with open(mapping_file, 'rb') as f:
             term_embedding_map = pickle.load(f)
@@ -165,7 +168,7 @@ def test_fast_expansion():
     # Initialize expander
     expander = FastQueryExpander(
         embedding_model=embedding_model,
-        cache_dir='embeddings_cache',
+        cache_dir='embeddings',
         cache_prefix='arxiv'
     )
     
