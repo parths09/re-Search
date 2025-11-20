@@ -172,6 +172,7 @@
             background: rgba(255, 255, 255, 0.05);
             border-color: #FFD700;
             box-shadow: 0 0 20px rgba(255, 215, 0, 0.2);
+            z-index: 1;
         }
 
         .input-group-big {
@@ -247,6 +248,7 @@
             transition: all 0.3s ease;
             position: absolute;
             right: 10px;
+            z-index: 10;
         }
 
         .control-btn:first-of-type {
@@ -282,12 +284,23 @@
             padding: 8px;
             min-width: 180px;
             display: none;
-            z-index: 10000;
+            z-index: 10001;
             box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
         }
 
         .dropdown-menu.show {
             display: block;
+        }
+        .dropdown-header {
+            padding: 8px 16px 6px 16px;
+            color: #FFD700;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            border-bottom: 1px solid rgba(255, 215, 0, 0.2);
+            margin-bottom: 4px;
+            pointer-events: none;
         }
 
         .dropdown-item {
@@ -326,10 +339,18 @@
             background: #FFD700;
             border-color: #FFD700;
         }
+        /* Prevent input-group hover when dropdown is open */
+        .input-group:has(.dropdown-menu.show) {
+            z-index: 10002 !important;
+        }
+
+        .control-btn.dropdown-open {
+            z-index: 10003;
+        }
         .field-controls .dropdown-menu {
             z-index: 10000;    /* CHANGED FROM 100 TO 10000 */
         }
-                .row,
+        .row,
         .row-space,
         .col-2,
         .select-wrapper,
@@ -456,12 +477,20 @@
                     e.stopPropagation();
                     const dropdown = this.querySelector('.dropdown-menu');
                     
+                    document.querySelectorAll('.control-btn').forEach(b => {
+                        if (b !== this) {
+                            b.classList.remove('dropdown-open');
+                        }
+                    });
                     // Close others
                     document.querySelectorAll('.dropdown-menu').forEach(d => {
                         if (d !== dropdown) d.classList.remove('show');
                     });
                     
                     dropdown.classList.toggle('show');
+                    if(dropdown.classList.contains('show')) {
+                        this.classList.add('dropdown-open');
+                    } 
                 });
             });
 
@@ -470,6 +499,9 @@
                 document.querySelectorAll('.dropdown-menu').forEach(d => {
                     d.classList.remove('show');
                 });
+                document.querySelectorAll('.control-btn').forEach(b => {
+                    b.classList.remove('dropdown-open');
+                });
             });
 
             // Handle selection
@@ -477,6 +509,12 @@
                 item.addEventListener('click', function(e) {
                     e.stopPropagation();
                     const dropdown = this.closest('.dropdown-menu');
+
+                    const container = this.closest('.control-btn');
+                    /*const input = container.querySelector('input[type="hidden"]');
+                    if (input) {
+                        input.value = this.dataset.value;
+                    }*/
                     const input = dropdown.previousElementSibling;
                     
                     input.value = this.dataset.value;
