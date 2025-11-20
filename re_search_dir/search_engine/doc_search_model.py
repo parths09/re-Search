@@ -69,7 +69,7 @@ def get_documents(query:str|list[str],method:str,model:str,expansion:str,num_res
         body = query[2]
         results = es_model.query_data_field_search(title, body, author, model.upper(), num_results)
     print(f"MMR Started for {len(results)} results")
-    results = mmr_rerank(results,es_model,lambda_param=0.8)
+    results = mmr_rerank(results,es_model,lambda_param=0.8,index_name=index_name)
     print("MMR Completed")
     return [results,change,corrected_query]
 
