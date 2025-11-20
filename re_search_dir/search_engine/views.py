@@ -1,6 +1,7 @@
 from django.shortcuts import render,redirect
-from django.http import HttpResponse
-from .doc_search_model import get_documents
+from django.http import HttpResponse, JsonResponse
+from .doc_search_model import get_documents, get_suggestions
+
 def home(request):
     return render(request,"new_simple_search.html")
 
@@ -118,3 +119,8 @@ def fetch_field_search(request):
                'model':model,
                'expansion':expansion}
     return render(request,"field_search_results.html",context)
+
+def suggest(request):
+    q = request.GET.get("q", "")
+    suggestions = get_suggestions(q)  # your existing function
+    return JsonResponse({"suggestions": suggestions})

@@ -463,6 +463,33 @@
                 });
             }
         });
+
+        const input = document.getElementById('search-input');
+        const form = document.getElementById('search-form');
+        const list = document.getElementById('suggestions');
+
+        input.addEventListener("input", function() {
+            const q = this.value.trim();
+            if(q.length<2) {
+                list.innerHTML = "";
+                return;
+            }
+
+            fetch(`/suggest/?q=${encodeURIComponent(q)}`)
+                .then(r => r.json())
+                .then(data => {
+                    list.innerHTML = "";
+                    data.suggestions.forEach(text => {
+                        const li = document.createElement("li");
+                        li.textContent = text;
+                        li.addEventListener("click", () => {
+                            input.value = text; // autofill
+                            form.submit();
+                        });
+                        list.appendChild(li);
+                    });
+                });
+        });
     </script>
 </body>
 </html>
