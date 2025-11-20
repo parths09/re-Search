@@ -13,13 +13,13 @@ Search
     <title>Search Results</title>
 </head>
 <body> 
-    <form method="GET" action="/search/simple">
+    <form method="GET" action="/search/simple" id="search-form">
         <div class="search-container">
             <div class="input-group input-group-big">
                 <span class="input-group-symbol">
                     <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
                 </span>
-                <input class="input--style-1" type="text" name="query" placeholder="Search..." required>
+                <input class="input--style-1" type="text" name="query" placeholder="Search..." id="search-input" required>
                 
                 <!-- Model Button -->
                 <button type="button" class="control-btn">
@@ -41,6 +41,8 @@ Search
                         <div class="dropdown-item" data-value="embedding">Embedding</div>
                     </div>
                 </button>
+
+                <ul id="suggestions" class="suggestions"></ul>
             </div>
         </div>
         <input type="hidden" name="change" value="True">
