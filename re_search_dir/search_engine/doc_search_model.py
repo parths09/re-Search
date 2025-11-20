@@ -3,6 +3,7 @@ import json
 import numpy as np
 from .es_model import docSearchModel
 from .utils import get_docs_dict
+import pandas as pd
 # from .search_documents import mmr_rerank
 es_model = docSearchModel()
 docs_data = None
@@ -19,6 +20,9 @@ for index_name in ["docsbm25", "docstfidf"]:
 
     else:
         print(f"{index_name} INDEX already exists !!!")
+
+doc_similarity_tfidf = pd.read_parquet("../doc_doc_tfidf.parquet")
+doc_similarity_bm25 = pd.read_parquet("../doc_doc_bm25.parquet")
 
 def get_documents(query:str|list[str],method:str,model:str,expansion:str,num_results:int=10,change = True):
 
@@ -56,14 +60,17 @@ def get_documents(query:str|list[str],method:str,model:str,expansion:str,num_res
         author = query[1]
         body = query[2]
         results = es_model.query_data_field_search(title, body, author, model.upper(), num_results)
-    results = mmr_rerank(results,es_model,lambda_param=0.8)
+    
+    print("BEFORE MMR",len(results))
+    results = mmr_rerank(results,es_model,lambda_param=0.8,index_name=index_name)
+    print("AFTER MMR")
     return [results,change,corrected_query]
 
 def get_suggestions(q: str, n: int = 5) -> list:
     return es_model.suggest_queries(q,n)
 
 
-def mmr_rerank(results, model:docSearchModel, lambda_param: float):
+def mmr_rerank(results, model:docSearchModel, lambda_param: float,index_name:str):
     """
     Re-rank search results using Maximum Marginal Relevance (MMR).
 
@@ -81,13 +88,12 @@ def mmr_rerank(results, model:docSearchModel, lambda_param: float):
 
     # Extract and normalize relevance scores
     relevance_scores = np.array([hit['_score'] for hit in results])
-    # if relevance_scores.max() > 0:
-    #     relevance_scores = relevance_scores / relevance_scores.max()
 
     # Select the most relevant result first
     first_idx = np.argmax(relevance_scores)
     selected_indices.append(first_idx)
     candidate_indices.remove(first_idx)
+    doc_similarity = doc_similarity_tfidf if index_name=="docstfidf" else doc_similarity_bm25
 
     while len(selected_indices) < len(results):
         mmr_scores = []
@@ -95,9 +101,10 @@ def mmr_rerank(results, model:docSearchModel, lambda_param: float):
         for idx in candidate_indices:
             hit = results[idx]
             sim_to_query = relevance_scores[idx]
-            # sim_to_all = model.more_like_this_query('docsbm25',hit['_id'],100)
-            sim_to_all = es_model.more_like_this_query('docsbm25',hit['_id'],100)
-            sim_to_selected = [sim_to_all.get(results[x]['_id'],0) for x in selected_indices]
+            # sim_to_all = es_model.more_like_this_query(index_name,hit['_id'],100)
+            # sim_to_selected = [sim_to_all.get(results[x]['_id'],0) for x in selected_indices]
+            sim_to_selected = [doc_similarity.loc[idx,results[x]["_id"]] for x in selected_indices]
+
             mmr_score = lambda_param * sim_to_query - (1 - lambda_param) * max(sim_to_selected)
             mmr_scores.append((mmr_score, idx))
             # print(hit['_id'],sim_to_all)

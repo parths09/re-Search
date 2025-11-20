@@ -13,3 +13,5 @@ re_search_dir/search_engine/test_files
 extract.py
 ir_project_code.txt
 embeddings/arxiv_term_map.pkl
+test.ipynb
+test copy.ipynb

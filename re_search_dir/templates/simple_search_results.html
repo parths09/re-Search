@@ -55,7 +55,7 @@ Search
         <div class="message">
             Showing results for <span class="corrected-query">{{ corrected_query }}</span>
             <br>
-            <a href="{% url 'fetch_boolean_search' %}?query={{ query|urlencode }}&model={{ model }}&expansion={{ expansion }}&change=False" class="search-again-link">
+            <a href="{% url 'fetch_simple_search' %}?query={{ query|urlencode }}&model={{ model }}&expansion={{ expansion }}&change=False" class="search-again-link">
                 Search for "{{ query }}" instead
             </a>
         </div>

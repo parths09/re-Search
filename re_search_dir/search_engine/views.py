@@ -35,6 +35,7 @@ def fetch_simple_search(request):
     render_results = []
     for i, hit in enumerate(results, 1):
         result = hit['_source']
+        print(hit["_id"])
         # print(f"{i}. {result.get('id','N/A')} {result.get('title', 'N/A')} ({result.get('author', 'N/A')})")
         # print(f"   Abstract: {result.get('abstract', 'N/A')[:100]}")
         # print(f"   Highlight: {hit.get('highlight', {}).get('body', [""])[0]}")
