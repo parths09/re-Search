@@ -362,8 +362,7 @@
         .btn-submit {
             display: none;
         }
-
-        /* Tooltip for buttons */
+        /* Tooltip for buttons - Not used for reference*/ 
         .tooltip {
             position: absolute;
             bottom: -35px;
@@ -382,7 +381,6 @@
         .control-btn:hover .tooltip {
             opacity: 1;
         }
-
         /* Responsive adjustments */
         @media (max-width: 767px) {
             .search-container {
@@ -477,6 +475,7 @@
                     e.stopPropagation();
                     const dropdown = this.querySelector('.dropdown-menu');
                     
+                    //close other and re,ove open class
                     document.querySelectorAll('.control-btn').forEach(b => {
                         if (b !== this) {
                             b.classList.remove('dropdown-open');
