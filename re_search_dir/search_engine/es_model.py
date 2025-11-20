@@ -780,3 +780,35 @@ class docSearchModel:
                         break
 
         return list(suggestions)[:n]
+    
+    def more_like_this_query(self, index_name: str, doc_id: str, size: int = 5) -> list:
+        """
+        Retrieve documents similar to the document with `doc_id` using more_like_this query.
+        
+        :param es: Elasticsearch client instance.
+        :param index_name: Index to search.
+        :param doc_id: ID of the document to find similarity against.
+        :param fields: List of fields to consider for similarity.
+        :param size: Number of similar documents to return.
+        :return: List of hits similar to the given document.
+        """
+        try:
+            query_body = {
+                "query": {
+                    "more_like_this": {
+                        "like": [
+                            {
+                                "_index": index_name,
+                                "_id": doc_id
+                            }
+                        ],
+                        "min_term_freq": 1,
+                        "max_query_terms": 25
+                    }
+                }
+            }
+            response = self.es.search(index=index_name, body=query_body, size=size)
+            return {x['_id']:x['_score'] for x in response['hits']['hits']}
+        except Exception as e:
+            print(f"Error running more_like_this query: {e}")
+            return []
