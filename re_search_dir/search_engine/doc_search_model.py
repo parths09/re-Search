@@ -1,5 +1,7 @@
 # Create your views here.
 import json
+import pandas as pds
+from turtle import pd
 import numpy as np
 from .es_model import docSearchModel
 from .utils import get_docs_dict
@@ -7,14 +9,20 @@ from .utils import get_docs_dict
 es_model = docSearchModel()
 docs_data = None
 for index_name in ["docsbm25", "docstfidf"]:
+
     # if es_model.es.indices.exists(index=index_name):
     #     es_model.es.indices.delete(index=index_name)
     #     print(f"Deleted existing index: {index_name}")
+
     if not es_model.es.indices.exists(index=index_name):
 
         es_model.create_index(index_name)
+
         if docs_data is None:
-            docs_data = get_docs_dict(max_docs=None) #load only once
+            data = pds.read_csv("../arXiv-DataFrame.csv",index_col=0)
+            data_cs = data[data["Primary Category"].apply(lambda x:x[:2])=="cs"]
+            docs_data = get_docs_dict(directory="../preprocessed_docs", max_docs=None,df=data_cs) #load only once
+
         es_model.index_docs(index_name, docs_data)
 
     else:
@@ -56,7 +64,9 @@ def get_documents(query:str|list[str],method:str,model:str,expansion:str,num_res
         author = query[1]
         body = query[2]
         results = es_model.query_data_field_search(title, body, author, model.upper(), num_results)
+    print(f"MMR Started for {len(results)} results")
     results = mmr_rerank(results,es_model,lambda_param=0.8)
+    print("MMR Completed")
     return [results,change,corrected_query]
 
 def get_suggestions(q: str, n: int = 5) -> list:
