@@ -385,6 +385,46 @@
             }
         }
 
+        /* Suggestions */
+        .suggestions {
+            position: absolute;
+            top: calc(100% + 4px); /* positions just below the input */
+            left: 0;
+            right: 0; /* match input width */
+            background: rgba(20, 20, 30, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 215, 0, 0.3);
+            border-radius: 12px;list.classList.remove("show");
+            padding: 8px 0;
+            max-height: none;
+            overflow-y: visible;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            z-index: 10000;
+            display: none; /* hidden by default, toggle with show class */
+        }
+
+        .suggestions.show {
+            display: block;
+        }
+
+        .suggestions li {
+            padding: 12px 20px;
+            cursor: pointer;
+            color: rgba(255, 255, 255, 0.85);
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            transition: background 0.2s ease, color 0.2s ease;
+            gap: 10px;
+        }
+
+        .suggestions li:hover,
+        .suggestions li.selected {
+            background: rgba(255, 215, 0, 0.15);
+            color: #FFD700;
+            font-weight: 600;
+        }
+
         {% block extra_css %}{% endblock %}
     </style>
 </head>
@@ -471,6 +511,7 @@
         input.addEventListener("input", function() {
             const q = this.value.trim();
             if(q.length<2) {
+                list.classList.remove("show"); // hide suggestions if input too short
                 list.innerHTML = "";
                 return;
             }
@@ -488,6 +529,7 @@
                         });
                         list.appendChild(li);
                     });
+                    list.classList.add("show");  // show dropdown when suggestions present
                 });
         });
     </script>
