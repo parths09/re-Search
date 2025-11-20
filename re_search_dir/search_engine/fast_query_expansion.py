@@ -58,18 +58,24 @@ class FastQueryExpander:
         """
         Load preprocessed embeddings from disk.
         """
-        output_path = Path(output_dir)
+        output_path = output_dir
+        # output_path = Path(output_dir)
+
         # Load from pickle (fastest)
-        path = os.getcwd()
-        mapping_file = os.path.join(path, output_dir, f'{prefix}_term_map.pkl')
-        if not os.path.exists(mapping_file):
-            raise FileNotFoundError(f"Term mapping file not found: {mapping_file}")
-        logger.info(f"Loading term embeddings from {mapping_file}...")
+
+
+        # path = os.getcwd()
+        # mapping_file = os.path.join(path, output_dir, f'{prefix}_term_map.pkl')
+        # if not os.path.exists(mapping_file):
+        #     raise FileNotFoundError(f"Term mapping file not found: {mapping_file}")
+        # logger.info(f"Loading term embeddings from {mapping_file}...")
+
+        mapping_file = output_path + f'/{prefix}_term_map.pkl'
         with open(mapping_file, 'rb') as f:
             term_embedding_map = pickle.load(f)
         
         # Load metadata
-        metadata_file = output_path / f'{prefix}_metadata.json'
+        metadata_file =output_path + f'/{prefix}_metadata.json'
         with open(metadata_file, 'r') as f:
             metadata = json.load(f)
         

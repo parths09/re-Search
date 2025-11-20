@@ -319,7 +319,7 @@ def main():
     batch_size = 32
     prefix = 'arxiv'
     try:
-        data = pd.read_csv("./arXiv-DataFrame.csv",index_col=0)
+        data = pd.read_csv("../arXiv-DataFrame.csv",index_col=0)
         data_cs = data[data["Primary Category"].apply(lambda x:x[:2])=="cs"]
     except Exception as e:
         logger.error(f"Error loading arXiv-DataFrame.csv: {e}")
@@ -328,7 +328,7 @@ def main():
 
     logger.info(f"Loading documents ...")
     try:
-        docs_data = get_docs_dict( max_docs=max_docs,df=data_cs)
+        docs_data = get_docs_dict(directory="../preprocessed_docs", max_docs=max_docs,df=data_cs)
     except Exception as e:
         logger.error(f"Error loading documents: {e}")
         logger.error(f"Check utils.py for correct path to arXiv-DataFrame.csv - it is actually ./arXiv-DataFrame.csv from preprocess_embeddings.py")

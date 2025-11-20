@@ -4,23 +4,27 @@ from django.shortcuts import render
 import json
 from es_model_3 import docSearchModel
 from utils import get_docs_dict
+import pandas as pd
 
 def retrieve_docs(query:str):
     model = docSearchModel()
 
-    # deleting existing indices
-    # for index_name in ["docsbm25", "docstfidf"]:
-    #     if model.es.indices.exists(index=index_name):
-    #         model.es.indices.delete(index=index_name)
-    #         print(f"Deleted existing index: {index_name}")
-
     docs_data = None
     for index_name in ["docsbm25", "docstfidf"]:
+
+        # if es_model.es.indices.exists(index=index_name):
+        #     es_model.es.indices.delete(index=index_name)
+        #     print(f"Deleted existing index: {index_name}")
+
         if not model.es.indices.exists(index=index_name):
 
             model.create_index(index_name)
+
             if docs_data is None:
-                docs_data = get_docs_dict(max_docs=None) #load only once
+                data = pd.read_csv("../arXiv-DataFrame.csv",index_col=0)
+                data_cs = data[data["Primary Category"].apply(lambda x:x[:2])=="cs"]
+                docs_data = get_docs_dict(directory="../preprocessed_docs", max_docs=None,df=data_cs) #load only once
+                
             model.index_docs(index_name, docs_data)
 
         else:
