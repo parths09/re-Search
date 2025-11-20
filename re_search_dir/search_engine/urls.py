@@ -13,4 +13,6 @@ urlpatterns = [
     path('search/simple/',views.fetch_simple_search,name="fetch_simple_search"),
     path('search/boolean/',views.fetch_boolean_search,name="fetch_boolean_search"),
     path('search/field/',views.fetch_field_search,name="fetch_field_search"),
+
+    path('suggest/', views.suggest, name="suggest"), # json response for suggestion
 ]
