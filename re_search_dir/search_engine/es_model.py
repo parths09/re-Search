@@ -71,7 +71,7 @@ class docSearchModel:
             
             self.query_expander = FastQueryExpander(
                 embedding_model=self.embedding_model,
-                cache_dir='embeddings_cache',
+                cache_dir='embeddings',
                 cache_prefix='arxiv'
             )
             logger.info("Fast query expansion enabled")
