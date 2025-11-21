@@ -31,6 +31,8 @@ for index_name in ["docsbm25", "docstfidf"]:
 
 doc_similarity_tfidf = pd.read_parquet("../doc_doc_tfidf.parquet")
 doc_similarity_bm25 = pd.read_parquet("../doc_doc_bm25.parquet")
+# doc_similarity_tfidf = pd.read_parquet("doc_doc_tfidf.parquet") # for debugging
+# doc_similarity_bm25 = pd.read_parquet("doc_doc_bm25.parquet") # for debugging
 
 def get_documents(query:str|list[str],method:str,model:str,expansion:str,num_results:int=10,change = True):
 
@@ -108,9 +110,19 @@ def mmr_rerank(results, model:docSearchModel, lambda_param: float,index_name:str
         for idx in candidate_indices:
             hit = results[idx]
             sim_to_query = relevance_scores[idx]
-            # sim_to_all = es_model.more_like_this_query(index_name,hit['_id'],100)
+            # sim_to_all = es_model.more_like_this_query(index_name,hit['_id'],100) # previous approach
             # sim_to_selected = [sim_to_all.get(results[x]['_id'],0) for x in selected_indices]
-            sim_to_selected = [doc_similarity.loc[idx,results[x]["_id"]] for x in selected_indices]
+            sim_to_selected = []
+            for x in selected_indices:
+                try: 
+                    idx2 = results[x]["_id"]
+                    if(idx2 not in doc_similarity.index):
+                        sim_to_selected.append(0)
+                    else:
+                        sim_to_selected.append(doc_similarity.loc[hit["_id"],idx2])
+                except Exception as e:
+                    print("ERROR",idx,x,results[x]["_id"])
+                    raise Exception(e)
 
             mmr_score = lambda_param * sim_to_query - (1 - lambda_param) * max(sim_to_selected)
             mmr_scores.append((mmr_score, idx))

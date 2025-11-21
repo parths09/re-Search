@@ -472,12 +472,10 @@ class docSearchModel:
         author_w=0
         if title!="":
             title_w=100
-        elif body!="":
+        if body!="":
             body_w=100
-        elif author!="":
+        if author!="":
             author_w=100
-        else:
-            title_w=body_w=author_w=10
 
 
         search_body = {
