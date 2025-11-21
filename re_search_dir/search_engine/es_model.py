@@ -347,7 +347,7 @@ class docSearchModel:
 
     
     def query_data_field_search(self, t: str, b: str, a: str,model_:str, q_num: int = 10) -> List[Dict]:
-        if model_=='6':
+        if model_=='BM25':
             return self._query_index_field('docsbm25', t, b, a, q_num)
         else:
             return self._query_index_field('docstfidf', t, b, a, q_num)
