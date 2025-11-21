@@ -128,7 +128,7 @@ class BooleanQueryParser:
     def _handle_mixed_operators(self, terms: List[Dict], operators: List[str]) -> Dict[str, Any]:
         # Handle expressions with mixed AND/OR operators
         # Process AND operations first (higher precedence)
-        print("ops",operators)
+        # print("ops",operators)
         i = 0
         while i < len(operators):
             if operators[i] == "AND":   # Combine terms[i] and terms[i+1] with AND

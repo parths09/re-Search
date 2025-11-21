@@ -48,15 +48,30 @@ def get_documents(query:str|list[str],method:str,model:str,expansion:str,num_res
 
     index_name = 'docstfidf' if model=='tf-idf' else 'docsbm25'
     corrected_query = ""
-    if(method=="field"): change = False
+    # if(method=="field"): change = False
     if(change is True):
-        corrected_query=es_model.suggest_correction(query,index_name)
-        if corrected_query!=query:
-            print(f"Showing results for : '{corrected_query}'")
-            query = corrected_query
-        else:
-            change = False
-
+        if method!="boolean" and method!="field":
+            corrected_query=es_model.suggest_correction(query,index_name)
+            if corrected_query!=query:
+                print(f"Showing results for : '{corrected_query}'")
+                query = corrected_query
+            else:
+                change = False
+        elif method=="boolean":
+            corrected_query=query_corr_bool(query,index_name)
+            if corrected_query!=query:
+                print(f"Showing results for : '{corrected_query}'")
+                query = corrected_query
+            else:
+                change = False
+        elif method=="field":
+            corrected_query=query_corr_field(query,index_name)
+            if corrected_query!=query:
+                print(f"Showing results for : '{corrected_query}'")
+                query = corrected_query
+            else:
+                change = False
+    
     if(method=="simple"):
         if(model=="tf-idf"):
             results = es_model.query_data_tfidf(query, num_results,expansion=expansion_num[expansion])
@@ -78,6 +93,43 @@ def get_documents(query:str|list[str],method:str,model:str,expansion:str,num_res
 def get_suggestions(q: str, n: int = 5) -> list:
     return es_model.suggest_queries(q,n)
 
+def query_corr_field(query,idx_name):
+    corrected_title=es_model.suggest_correction(query[0],index_name=idx_name)
+    query[0]=corrected_title
+    corrected_body=es_model.suggest_correction(query[2],index_name=idx_name)
+    query[2]=corrected_body
+    return query
+
+def query_corr_bool(query,idx_name):
+    mod_query=""
+    for i in range(len(query)):
+        if query[i]=='(':
+            if i+1<len(query) and query[i+1]!=' ':
+                mod_query+=query[i]+' '
+        elif query[i]==')':
+            if i-1>=0 and query[i-1]!=' ':
+                mod_query+=' '+query[i]
+        else:
+            mod_query+=query[i]
+    words=mod_query.split(" ")
+    for idx in range(len(words)):
+        w=words[idx]
+        if w.upper()=="AND" or w.upper()=="OR" or w=="(" or w==")":
+            continue
+        else:
+            corrected_word=es_model.suggest_correction(w,index_name=idx_name)
+            words[idx]=corrected_word
+    corr_query=""
+    for cor_wrd in words:
+        if cor_wrd=='(':
+            corr_query+=cor_wrd
+        elif cor_wrd==')':
+            if len(corr_query)>0 and corr_query[-1]==' ':
+                corr_query=corr_query[:-1]+')'
+        else:
+            corr_query+=cor_wrd+' '
+    return corr_query
+# print(query_corr("Automatic AND ( Termination OR Analysis )"))
 
 def mmr_rerank(results, model:docSearchModel, lambda_param: float,index_name:str):
     """
