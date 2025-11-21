@@ -276,7 +276,7 @@ class TermEmbeddingPreprocessor:
         if embeddings_file.exists():
             size_mb = embeddings_file.stat().st_size / (1024 * 1024)
             logger.info(f"{embeddings_file.name}: {size_mb:.2f} MB")
-        for file in [embeddings_file, metadata_file, mapping_file]:
+        for file in [metadata_file, mapping_file]:
             size_mb = file.stat().st_size / (1024 * 1024)
             logger.info(f"{file.name}: {size_mb:.2f} MB")
     

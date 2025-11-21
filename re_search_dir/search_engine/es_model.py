@@ -298,14 +298,14 @@ class docSearchModel:
                 print("Expanding query...",end='\r')
                 expanded_query = self.query_expansion_synonyms(q, k=3)
                 print("Expanded query:", expanded_query)
-                results = self._query_index('docsbm25', expanded_query, q_num)
+                results = self._query_index('docsbm25', q, q_num,expanded_query=expanded_query)
                 return results
 
         if expansion==2 or not results:# embedding or no results(fallback)
              print("Expanding query...",end='\r')
              expanded_query = self.query_expansion_embedding(q, k=5,index_name='docsbm25')
              print("Expanded query:", expanded_query)
-             results = self._query_index('docsbm25', expanded_query, q_num)
+             results = self._query_index('docsbm25', q, q_num,expanded_query=expanded_query)
         return results
 
     def query_data_tfidf(self, q: str, q_num: int = 10,expansion: int = 0 ) -> List[Dict]:
@@ -336,21 +336,22 @@ class docSearchModel:
                 print("Expanding query...",end='\r')
                 expanded_query = self.query_expansion_synonyms(q, k=3)
                 print("Expanded query:", expanded_query)
-                results = self._query_index('docstfidf', expanded_query, q_num)
+                results = self._query_index('docstfidf', q, q_num,expanded_query=expanded_query)
                 return results
         if expansion==2 or not results:# embedding or no results(fallback)
              print("Expanding query...",end='\r')
-             expanded_query = self.query_expansion_embedding(q, k=5,index_name='docstfidf')
+             expanded_query = self.query_expansion_embedding(q, k=5 ,index_name='docstfidf')
              print("Expanded query:", expanded_query)
-             results = self._query_index('docstfidf', expanded_query, q_num)
+             results = self._query_index('docstfidf', q, q_num,expanded_query=expanded_query)
         return results
 
     
-    def query_data_field_search(self, t: str, b: str, a: str,model_:str, q_num: int = 10) -> List[Dict]:
+    def query_data_field_search(self, t: str, b: str, a: str,model_:str, q_num: int = 10,expansion:int = 0) -> List[Dict]:
+        #t - title, b - body, a - author
         if model_=='BM25':
-            return self._query_index_field('docsbm25', t, b, a, q_num)
+            return self._query_index_field('docsbm25', t, b, a, q_num,expansion)
         else:
-            return self._query_index_field('docstfidf', t, b, a, q_num)
+            return self._query_index_field('docstfidf', t, b, a, q_num,expansion)
         
     def query_data_bool(self, q: str, model:str, q_num: int = 10) -> List[Dict]:
         bool_query=parse_boolean_query_final(q)
@@ -389,14 +390,15 @@ class docSearchModel:
                 logger.error(f"Error in Boolean query: {e}")
                 return []
 
-    def _query_index(self, index_name: str, query: str, size: int) -> List[Dict]:
+    def _query_index(self, index_name: str, query: str, size: int,expanded_query:str ="") -> List[Dict]:
         """Generic method to query any index"""
         search_body = {
             "query": {
                 "bool": {
                     "should": [
                         {"match": {"title": {"boost": 4, "query": query}}},
-                        {"match": {"body": {"boost": 2, "query": query,"analyzer": "custom_english_analyzer"}}}
+                        {"match": {"body": {"boost": 2, "query": query,"analyzer": "custom_english_analyzer"}}},
+                        {"match": {"body": {"boost": 1.75, "query": expanded_query,"analyzer": "custom_english_analyzer"}}}
                         # {"match": {"body": {"boost": 2, "query": query}}}
                     ]
                 }
@@ -465,14 +467,22 @@ class docSearchModel:
             logger.error(f"Error querying {index_name}: {e}")
             return []
         
-    def _query_index_field(self, index_name: str, title: str, body: str, author: str, size: int) -> List[Dict]:
+    def _query_index_field(self, index_name: str, title: str, body: str, author: str, size: int,expansion:int = 0) -> List[Dict]:
         """Generic method to query any index"""
         title_w=0
         body_w=0
         author_w=0
+        expanded_body_w=0
+        expanded_body=""
         if title!="":
             title_w=100
         if body!="":
+            if expansion==1:
+                expanded_body=self.query_expansion_synonyms(query=body,k=3,index_name=index_name)
+                expanded_body_w=50
+            if expansion==2:
+                expanded_body = self.query_expansion_embedding(query=body,k=5,index_name=index_name)
+                expanded_body_w=50
             body_w=100
         if author!="":
             author_w=100
@@ -485,6 +495,7 @@ class docSearchModel:
                         {"match": {"title": {"boost": title_w, "query": title,"analyzer": "custom_author_analyzer"}}},
                         {"match": {"body": {"boost": body_w, "query": body,"analyzer": "custom_english_analyzer"}}},
                         {"match": {"author": {"boost": author_w, "query": author,"analyzer": "custom_author_analyzer"}}},
+                        {"match": {"body": {"boost": expanded_body_w, "query": expanded_body,"analyzer": "custom_english_analyzer"}}}
                         
                     ]
                 }
@@ -543,7 +554,7 @@ class docSearchModel:
                 return self.query_expander.expand_query_fast(
                     query=query, 
                     k=k, 
-                    similarity_threshold=0.65
+                    similarity_threshold=0.75,
                 )
             except Exception as e:
                 logger.warning(f"Fast expansion failed: {e}, falling back to original")
