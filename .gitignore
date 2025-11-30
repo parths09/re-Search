@@ -15,3 +15,4 @@ ir_project_code.txt
 embeddings/arxiv_term_map.pkl
 test.ipynb
 test copy.ipynb
+global.tar.gz
