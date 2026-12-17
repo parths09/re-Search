@@ -1,26 +1,25 @@
-elasticsearch
-dotenv
-django
-pandas
-nltk
-tqdm
-scikit-learn
-sentence_transformers
+# Core Web & Search
+django>=5.1,<6.0
+elasticsearch>=8.15.0,<9.0.0
+python-dotenv>=1.0.0
+requests>=2.31.0
 
-# Step 1: Install main packages
-# pip install -r requirements.txt
+# Data & NLP
+pandas>=2.0.0
+pyarrow>=14.0.0
+numpy>=1.26.0
+nltk>=3.8.0
+tqdm>=4.66.0
+scikit-learn>=1.4.0
 
-# Step 2: Choose ONE - Install PyTorch
+# Dense Retrieval & Reranking
+sentence-transformers>=3.0.0
+transformers>=4.40.0
+onnxruntime>=1.18.0
 
-# CPU Only (Easier, Slower)
-# pip install torch torchvision torchaudio
-# pip install sentence-transformers
+# Testing
+pytest>=8.0.0
 
-# Run nvidia-smi and look at the top right corner for "CUDA Version: X.X"
-
-# GPU with CUDA (Faster, More Complex)
-# Follow instructions at https://pytorch.org/get-started/locally/ to install the correct version of PyTorch with CUDA support for your system.
-
-# Example for CUDA 12.4
-# pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu124
-# pip install sentence-transformers
+# Note: Install PyTorch matching your system (CPU or CUDA) from https://pytorch.org/get-started/locally/
+# Example (CUDA 12.4):
+#   pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu124

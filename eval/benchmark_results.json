@@ -1,0 +1,93 @@
+{
+  "corpus_size": 13436,
+  "num_queries": 100,
+  "seed": 42,
+  "embedding_model": "allenai/specter2_base",
+  "reranker_model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+  "device": "cuda",
+  "retrieval": {
+    "tfidf": {
+      "recall@10": 0.61,
+      "recall@50": 0.8,
+      "mrr@10": 0.4524,
+      "ndcg@10": 0.4909,
+      "p50_ms": 65.65,
+      "p95_ms": 92.65,
+      "p99_ms": 104.92
+    },
+    "bm25": {
+      "recall@10": 0.96,
+      "recall@50": 1.0,
+      "mrr@10": 0.8617,
+      "ndcg@10": 0.886,
+      "p50_ms": 85.54,
+      "p95_ms": 116.07,
+      "p99_ms": 135.5
+    },
+    "dense": {
+      "recall@10": 0.52,
+      "recall@50": 0.66,
+      "mrr@10": 0.3506,
+      "ndcg@10": 0.3901,
+      "p50_ms": 23.91,
+      "p95_ms": 29.25,
+      "p99_ms": 31.06
+    },
+    "hybrid_rrf": {
+      "recall@10": 0.96,
+      "recall@50": 0.99,
+      "mrr@10": 0.6227,
+      "ndcg@10": 0.7045,
+      "p50_ms": 93.83,
+      "p95_ms": 119.14,
+      "p99_ms": 142.69
+    },
+    "hybrid_rerank": {
+      "recall@10": 0.99,
+      "recall@50": 0.99,
+      "mrr@10": 0.9783,
+      "ndcg@10": 0.9813,
+      "p50_ms": 163.45,
+      "p95_ms": 193.51,
+      "p99_ms": 216.53
+    }
+  },
+  "onnx_reranker": {
+    "pytorch_cpu": {
+      "p50_ms": 403.52,
+      "p95_ms": 584.36,
+      "pairs_per_sec": 69.2,
+      "top10_agreement_vs_fp32": 1.0,
+      "speedup_vs_pytorch_cpu": 1.0
+    },
+    "onnx_fp32_cpu": {
+      "p50_ms": 421.59,
+      "p95_ms": 563.71,
+      "pairs_per_sec": 69.3,
+      "top10_agreement_vs_fp32": 1.0,
+      "speedup_vs_pytorch_cpu": 0.96
+    },
+    "onnx_int8_cpu": {
+      "p50_ms": 275.11,
+      "p95_ms": 432.13,
+      "pairs_per_sec": 100.2,
+      "top10_agreement_vs_fp32": 0.97,
+      "speedup_vs_pytorch_cpu": 1.47
+    },
+    "pytorch_cuda": {
+      "p50_ms": 50.98,
+      "p95_ms": 69.19,
+      "pairs_per_sec": 528.8,
+      "top10_agreement_vs_fp32": 1.0,
+      "speedup_vs_pytorch_cpu": 7.92
+    }
+  },
+  "rag": {
+    "in_domain_queries": 20,
+    "avg_faithfulness": 0.9925,
+    "avg_citation_precision": 1.0,
+    "false_refusal_rate": 0.0,
+    "ood_queries": 10,
+    "ood_refusal_accuracy": 1.0
+  }
+}

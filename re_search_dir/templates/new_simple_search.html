@@ -6,27 +6,24 @@
             <span class="input-group-symbol">
                 <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
             </span>
-            <input class="input--style-1" type="text" name="query" placeholder="Search..." id="search-input" autocomplete="off" required>
-            
+            <input class="input--style-1" type="text" name="query" placeholder="Search 13,400+ CS arXiv papers..." id="search-input" autocomplete="off" required>
+
             <!-- Model Button -->
-            <button type="button" class="control-btn">
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-cpu-icon lucide-cpu"><path d="M12 20v2"/><path d="M12 2v2"/><path d="M17 20v2"/><path d="M17 2v2"/><path d="M2 12h2"/><path d="M2 17h2"/><path d="M2 7h2"/><path d="M20 12h2"/><path d="M20 17h2"/><path d="M20 7h2"/><path d="M7 20v2"/><path d="M7 2v2"/><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>
-                <input type="hidden" name="model" value="tf-idf">
+            <button type="button" class="control-btn" title="Retrieval Model">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20v2"/><path d="M12 2v2"/><path d="M17 20v2"/><path d="M17 2v2"/><path d="M2 12h2"/><path d="M2 17h2"/><path d="M2 7h2"/><path d="M20 12h2"/><path d="M20 17h2"/><path d="M20 7h2"/><path d="M7 20v2"/><path d="M7 2v2"/><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>
+                <input type="hidden" name="model" value="hybrid">
                 <div class="dropdown-menu">
-                    <div class="dropdown-header">MODEL</div>
-                    <div class="dropdown-item selected" data-value="tf-idf">TF-IDF</div>
-                    <div class="dropdown-item" data-value="bm25">BM-25</div>
+                    <div class="dropdown-header">RETRIEVAL MODEL</div>
+                    <div class="dropdown-item selected" data-value="hybrid">Hybrid (BM25 + Dense RRF)</div>
+                    <div class="dropdown-item" data-value="bm25">BM25</div>
+                    <div class="dropdown-item" data-value="dense">Dense (SPECTER2)</div>
+                    <div class="dropdown-item" data-value="tf-idf">TF-IDF (Classic)</div>
                 </div>
             </button>
-            
+
             <!-- Expansion Button -->
-            <button type="button" class="control-btn">
-                {% comment %} <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 13.5V3.75m0 9.75a1.5 1.5 0 0 1 0 3m0-3a1.5 1.5 0 0 0 0 3m0 3.75V16.5m12-3V3.75m0 9.75a1.5 1.5 0 0 1 0 3m0-3a1.5 1.5 0 0 0 0 3m0 3.75V16.5m-6-9V3.75m0 3.75a1.5 1.5 0 0 1 0 3m0-3a1.5 1.5 0 0 0 0 3m0 9.75V10.5" />
-                </svg> {% endcomment %}
-
+            <button type="button" class="control-btn" title="Query Expansion">
                 <svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
-
                 <input type="hidden" name="expansion" value="none">
                 <div class="dropdown-menu">
                     <div class="dropdown-header">EXPANSION</div>
@@ -39,6 +36,22 @@
             <ul id="suggestions" class="suggestions"></ul>
         </div>
     </div>
+
+    <div class="option-pills">
+        <label class="option-pill">
+            <input type="checkbox" name="rerank" value="True" checked>
+            <span>Cross-Encoder Rerank</span>
+        </label>
+        <label class="option-pill">
+            <input type="checkbox" name="ask" value="True">
+            <span>Grounded AI Answer (RAG)</span>
+        </label>
+        <label class="option-pill">
+            <input type="checkbox" name="diversity" value="True">
+            <span>MMR Diversity</span>
+        </label>
+    </div>
+
     <input type="hidden" name="change" value="True">
 </form>
 {% endblock %}

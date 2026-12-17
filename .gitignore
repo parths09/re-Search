@@ -3,8 +3,12 @@ preprocessed_docs
 get_data_pdf.ipynb
 preprocessed_docs.zip
 venv
+.venv
+__pycache__/
 *.pyc
+.pytest_cache/
 .vscode
+.env
 notes.md
 re_search_dir/search_engine/generate_embeddings.py
 re_search_dir/search_engine/generate_term_embeddings.py
@@ -13,6 +17,9 @@ re_search_dir/search_engine/test_files
 extract.py
 ir_project_code.txt
 embeddings/arxiv_term_map.pkl
+embeddings/*.npy
+embeddings/*.onnx
+embeddings/doc_ids_specter2.json
 test.ipynb
 test copy.ipynb
 global.tar.gz

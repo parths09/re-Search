@@ -1,189 +1,277 @@
-# Create your views here.
-import json
-import pandas as pds
-from turtle import pd
-import numpy as np
-from .es_model import docSearchModel
-from .utils import get_docs_dict
+"""
+High-level search orchestration service for re-Search.
+
+Lazily initializes Elasticsearch, embedding model, Cross-Encoder reranker,
+grounded RAG synthesizer, and optional MMR similarity matrices so importing
+this module never triggers network calls or heavy model loads.
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+from pathlib import Path
+import time
+from typing import Dict, List, Optional, Tuple, Union
+
 import pandas as pd
-# from .search_documents import mmr_rerank
-es_model = docSearchModel()
-docs_data = None
-for index_name in ["docsbm25", "docstfidf"]:
 
-    # if es_model.es.indices.exists(index=index_name):
-    #     es_model.es.indices.delete(index=index_name)
-    #     print(f"Deleted existing index: {index_name}")
+from .es_model import docSearchModel
+from .rag import GroundedRAGSynthesizer
+from .reranker import CrossEncoderReranker, mmr_rerank
 
-    if not es_model.es.indices.exists(index=index_name):
+logger = logging.getLogger(__name__)
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
-        es_model.create_index(index_name)
+VALID_METHODS = ("simple", "field", "boolean")
+VALID_MODELS = ("tf-idf", "bm25", "dense", "hybrid")
+VALID_EXPANSIONS = ("none", "synonyms", "embedding")
 
-        if docs_data is None:
-            data = pds.read_csv("../arXiv-DataFrame.csv",index_col=0)
-            data_cs = data[data["Primary Category"].apply(lambda x:x[:2])=="cs"]
-            docs_data = get_docs_dict(directory="../preprocessed_docs", max_docs=None,df=data_cs) #load only once
 
-        es_model.index_docs(index_name, docs_data)
+class SearchService:
+    def __init__(self):
+        self._es_model: Optional[docSearchModel] = None
+        self._reranker: Optional[CrossEncoderReranker] = None
+        self._rag: Optional[GroundedRAGSynthesizer] = None
+        self._sim_tfidf: Optional[pd.DataFrame] = None
+        self._sim_bm25: Optional[pd.DataFrame] = None
+        self._sim_loaded = False
 
-    else:
-        print(f"{index_name} INDEX already exists !!!")
+    @property
+    def es_model(self) -> docSearchModel:
+        if self._es_model is None:
+            self._es_model = docSearchModel()
+        return self._es_model
 
-doc_similarity_tfidf = pd.read_parquet("../doc_doc_tfidf.parquet")
-doc_similarity_bm25 = pd.read_parquet("../doc_doc_bm25.parquet")
-# doc_similarity_tfidf = pd.read_parquet("doc_doc_tfidf.parquet") # for debugging
-# doc_similarity_bm25 = pd.read_parquet("doc_doc_bm25.parquet") # for debugging
+    @property
+    def reranker(self) -> CrossEncoderReranker:
+        if self._reranker is None:
+            model_name = os.getenv("RERANKER_MODEL", "cross-encoder/ms-marco-MiniLM-L-6-v2")
+            use_onnx = os.getenv("USE_ONNX_RERANKER", "false").lower() in ("1", "true", "yes")
+            onnx_path = os.getenv("ONNX_RERANKER_PATH")
+            if use_onnx and not onnx_path:
+                safe = model_name.replace("/", "_")
+                candidate = PROJECT_ROOT / "embeddings" / f"{safe}_int8.onnx"
+                if candidate.exists():
+                    onnx_path = str(candidate)
+            self._reranker = CrossEncoderReranker(
+                model_name=model_name,
+                use_onnx=use_onnx,
+                onnx_model_path=onnx_path,
+            )
+        return self._reranker
 
-def get_documents(query:str|list[str],method:str,model:str,expansion:str,num_results:int=10,change = True):
+    @property
+    def rag(self) -> GroundedRAGSynthesizer:
+        if self._rag is None:
+            self._rag = GroundedRAGSynthesizer()
+        return self._rag
 
-    # Check if arguments are appropriate
-    if(method not in ['simple','field','boolean']):
-        raise Exception(f"{method} is not a valid method!!!")
-    if(model not in ["tf-idf","bm25"]):
-        raise Exception(f"{model} is not a valid model!!!")
-    if(expansion not in ["none","synonyms","embedding"]):
-        raise Exception(f"{expansion} is not a valid expansion!!!")
+    def _load_similarity_matrices(self) -> None:
+        if self._sim_loaded:
+            return
+        self._sim_loaded = True
+        tfidf_path = PROJECT_ROOT / "doc_doc_tfidf.parquet"
+        bm25_path = PROJECT_ROOT / "doc_doc_bm25.parquet"
+        try:
+            if tfidf_path.exists():
+                self._sim_tfidf = pd.read_parquet(tfidf_path)
+            if bm25_path.exists():
+                self._sim_bm25 = pd.read_parquet(bm25_path)
+        except Exception as e:
+            logger.warning(f"Could not load MMR similarity matrices: {e}")
 
-    expansion_num = {"none":0,"synonyms":1,"embedding":2}
+    def get_similarity_df(self, index_name: str) -> Optional[pd.DataFrame]:
+        self._load_similarity_matrices()
+        return self._sim_tfidf if index_name == "docstfidf" else self._sim_bm25
 
-    index_name = 'docstfidf' if model=='tf-idf' else 'docsbm25'
-    corrected_query = ""
-    # if(method=="field"): change = False
-    if(change is True):
-        if method!="boolean" and method!="field":
-            corrected_query=es_model.suggest_correction(query,index_name)
-            if corrected_query!=query:
-                print(f"Showing results for : '{corrected_query}'")
-                query = corrected_query
-            else:
-                change = False
-        elif method=="boolean":
-            corrected_query=query_corr_bool(query,index_name)
-            if corrected_query!=query:
-                print(f"Showing results for : '{corrected_query}'")
-                query = corrected_query
-            else:
-                change = False
-        elif method=="field":
-            corrected_query=query_corr_field(query,index_name)
-            if corrected_query!=query:
-                print(f"Showing results for : '{corrected_query}'")
-                query = corrected_query
-            else:
-                change = False
-    
-    if(method=="simple"):
-        if(model=="tf-idf"):
-            results = es_model.query_data_tfidf(query, num_results,expansion=expansion_num[expansion])
-        elif(model=="bm25"):
-            results = es_model.query_data_bm25(query, num_results,expansion=expansion_num[expansion])
-    elif(method=="boolean"):
-        results = es_model.query_data_bool(query,model.upper(),num_results)
-    elif(method=="field"):
-        # query will be [title,author,body]
-        title = query[0]
-        author = query[1]
-        body = query[2]
-        results = es_model.query_data_field_search(title, body, author, model.upper(), num_results,expansion=expansion_num[expansion])
-    print(f"MMR Started for {len(results)} results")
-    results = mmr_rerank(results,es_model,lambda_param=0.8,index_name=index_name)
-    print("MMR Completed")
-    return [results,change,corrected_query]
+    def search(
+        self,
+        query: Union[str, List[str]],
+        method: str = "simple",
+        model: str = "hybrid",
+        expansion: str = "none",
+        num_results: int = 10,
+        change: bool = True,
+        rerank: bool = False,
+        diversity: bool = False,
+        candidate_k: int = 50,
+        rrf_k: int = 60,
+        ask_rag: bool = False,
+    ) -> Dict:
+        t_total = time.perf_counter()
+
+        method = (method or "simple").lower()
+        model = (model or "hybrid").lower()
+        expansion = (expansion or "none").lower()
+
+        if method not in VALID_METHODS:
+            raise ValueError(f"{method} is not a valid method (expected one of {VALID_METHODS})")
+        if model not in VALID_MODELS:
+            raise ValueError(f"{model} is not a valid model (expected one of {VALID_MODELS})")
+        if expansion not in VALID_EXPANSIONS:
+            raise ValueError(f"{expansion} is not a valid expansion (expected one of {VALID_EXPANSIONS})")
+
+        expansion_num = {"none": 0, "synonyms": 1, "embedding": 2}[expansion]
+        index_name = "docstfidf" if model == "tf-idf" else "docsbm25"
+
+        timings: Dict[str, float] = {}
+        corrected_query: Union[str, List[str]] = query
+
+        # 1. Optional spell correction (skip for pure dense/hybrid when query is long natural language)
+        t_spell = time.perf_counter()
+        if change:
+            if method == "simple":
+                assert isinstance(query, str)
+                suggestion = self.es_model.suggest_correction(query, index_name)
+                if suggestion and suggestion.strip().lower() != query.strip().lower():
+                    corrected_query = suggestion
+                    query = suggestion
+                else:
+                    change = False
+            elif method == "boolean":
+                assert isinstance(query, str)
+                suggestion = query_corr_bool(query, index_name, self.es_model)
+                if suggestion.strip().lower() != query.strip().lower():
+                    corrected_query = suggestion
+                    query = suggestion
+                else:
+                    change = False
+            elif method == "field":
+                assert isinstance(query, list)
+                original = list(query)
+                suggestion = query_corr_field(list(query), index_name, self.es_model)
+                if suggestion != original:
+                    corrected_query = suggestion
+                    query = suggestion
+                else:
+                    change = False
+        timings["spellcheck_ms"] = round((time.perf_counter() - t_spell) * 1000.0, 2)
+
+        # 2. First-stage retrieval
+        fetch_k = max(candidate_k if rerank else num_results, num_results)
+        t_ret = time.perf_counter()
+
+        if method == "simple":
+            assert isinstance(query, str)
+            if model == "tf-idf":
+                results = self.es_model.query_data_tfidf(query, fetch_k, expansion=expansion_num)
+            elif model == "bm25":
+                results = self.es_model.query_data_bm25(query, fetch_k, expansion=expansion_num)
+            elif model == "dense":
+                results, d_times = self.es_model.query_data_dense(query, q_num=fetch_k, index_name="docsbm25")
+                timings.update(d_times)
+            else:  # hybrid
+                results, h_times = self.es_model.query_data_hybrid(
+                    query,
+                    q_num=fetch_k,
+                    candidate_k=max(candidate_k, fetch_k),
+                    rrf_k=rrf_k,
+                    expansion=expansion_num,
+                    index_name="docsbm25",
+                )
+                timings.update(h_times)
+        elif method == "boolean":
+            assert isinstance(query, str)
+            results = self.es_model.query_data_bool(query, model.upper(), fetch_k)
+        else:  # field
+            assert isinstance(query, list)
+            title, author, body = query[0], query[1], query[2]
+            results = self.es_model.query_data_field_search(
+                title, body, author, model.upper(), fetch_k, expansion=expansion_num
+            )
+
+        timings["retrieval_ms"] = round((time.perf_counter() - t_ret) * 1000.0, 2)
+
+        # 3. Optional Cross-Encoder second-stage reranking
+        if rerank and results and method == "simple" and isinstance(query, str):
+            t_rr = time.perf_counter()
+            results = self.reranker.rerank(query, results, top_k=num_results, max_candidates=min(30, len(results)))
+            timings["rerank_ms"] = round((time.perf_counter() - t_rr) * 1000.0, 2)
+        else:
+            results = results[:num_results]
+
+        # 4. Optional normalized MMR diversity reranking
+        if diversity and len(results) > 1:
+            t_mmr = time.perf_counter()
+            sim_df = self.get_similarity_df(index_name)
+            results = mmr_rerank(results, doc_similarity=sim_df, lambda_param=0.8, top_k=num_results)
+            timings["mmr_ms"] = round((time.perf_counter() - t_mmr) * 1000.0, 2)
+
+        # 5. Optional Grounded RAG synthesis
+        rag_output = None
+        if ask_rag and isinstance(query, str):
+            t_rag = time.perf_counter()
+            rag_output = self.rag.synthesize(query, results, top_k=5)
+            timings["rag_ms"] = round((time.perf_counter() - t_rag) * 1000.0, 2)
+
+        timings["total_ms"] = round((time.perf_counter() - t_total) * 1000.0, 2)
+
+        return {
+            "results": results,
+            "change": change,
+            "corrected_query": corrected_query,
+            "timings_ms": timings,
+            "rag": rag_output,
+        }
+
+
+_service: Optional[SearchService] = None
+
+
+def get_search_service() -> SearchService:
+    global _service
+    if _service is None:
+        _service = SearchService()
+    return _service
+
+
+def get_documents(
+    query: Union[str, List[str]],
+    method: str,
+    model: str,
+    expansion: str,
+    num_results: int = 10,
+    change: bool = True,
+    rerank: bool = False,
+    diversity: bool = False,
+) -> Tuple[List[Dict], bool, Union[str, List[str]]]:
+    """Backward-compatible wrapper returning (results, change, corrected_query)."""
+    resp = get_search_service().search(
+        query=query,
+        method=method,
+        model=model,
+        expansion=expansion,
+        num_results=num_results,
+        change=change,
+        rerank=rerank,
+        diversity=diversity,
+    )
+    return resp["results"], resp["change"], resp["corrected_query"]
+
 
 def get_suggestions(q: str, n: int = 5) -> list:
-    return es_model.suggest_queries(q,n)
+    return get_search_service().es_model.suggest_queries(q, n)
 
-def query_corr_field(query,idx_name):
-    corrected_title=es_model.suggest_correction(query[0],index_name=idx_name)
-    query[0]=corrected_title
-    corrected_body=es_model.suggest_correction(query[2],index_name=idx_name)
-    query[2]=corrected_body
-    return query
 
-def query_corr_bool(query,idx_name):
-    mod_query=""
-    for i in range(len(query)):
-        if query[i]=='(':
-            if i+1<len(query) and query[i+1]!=' ':
-                mod_query+=query[i]+' '
-        elif query[i]==')':
-            if i-1>=0 and query[i-1]!=' ':
-                mod_query+=' '+query[i]
+def query_corr_field(query: List[str], idx_name: str, es_model: Optional[docSearchModel] = None) -> List[str]:
+    model = es_model or get_search_service().es_model
+    out = list(query)
+    if out[0]:
+        out[0] = model.suggest_correction(out[0], index_name=idx_name)
+    if out[2]:
+        out[2] = model.suggest_correction(out[2], index_name=idx_name)
+    return out
+
+
+def query_corr_bool(query: str, idx_name: str, es_model: Optional[docSearchModel] = None) -> str:
+    model = es_model or get_search_service().es_model
+    spaced = query.replace("(", " ( ").replace(")", " ) ")
+    tokens = [tok for tok in spaced.split() if tok]
+    corrected = []
+    for tok in tokens:
+        if tok.upper() in ("AND", "OR", "NOT") or tok in ("(", ")"):
+            corrected.append(tok)
         else:
-            mod_query+=query[i]
-    words=mod_query.split(" ")
-    for idx in range(len(words)):
-        w=words[idx]
-        if w.upper()=="AND" or w.upper()=="OR" or w=="(" or w==")":
-            continue
-        else:
-            corrected_word=es_model.suggest_correction(w,index_name=idx_name)
-            words[idx]=corrected_word
-    corr_query=""
-    for cor_wrd in words:
-        if cor_wrd=='(':
-            corr_query+=cor_wrd
-        elif cor_wrd==')':
-            if len(corr_query)>0 and corr_query[-1]==' ':
-                corr_query=corr_query[:-1]+')'
-        else:
-            corr_query+=cor_wrd+' '
-    return corr_query
-# print(query_corr("Automatic AND ( Termination OR Analysis )"))
-
-def mmr_rerank(results, model:docSearchModel, lambda_param: float,index_name:str):
-    """
-    Re-rank search results using Maximum Marginal Relevance (MMR).
-
-    :param results: List of search hits, each having a '_score' and an 'id' or identifier.
-    :param lambda_param: Balance factor between relevance and diversity (0 <= lambda <= 1).
-    :param get_vector: A function that takes a result and returns a vector embedding (np.array).
-    :param top_k: Number of results to return after reranking.
-    :return: List of reranked results.
-    """
-    if len(results) == 0:
-        return []
-
-    selected_indices = []
-    candidate_indices = list(range(len(results)))
-
-    # Extract and normalize relevance scores
-    relevance_scores = np.array([hit['_score'] for hit in results])
-
-    # Select the most relevant result first
-    first_idx = np.argmax(relevance_scores)
-    selected_indices.append(first_idx)
-    candidate_indices.remove(first_idx)
-    doc_similarity = doc_similarity_tfidf if index_name=="docstfidf" else doc_similarity_bm25
-
-    while len(selected_indices) < len(results):
-        mmr_scores = []
-        # print("RUN",len(selected_indices))
-        for idx in candidate_indices:
-            hit = results[idx]
-            sim_to_query = relevance_scores[idx]
-            # sim_to_all = es_model.more_like_this_query(index_name,hit['_id'],100) # previous approach
-            # sim_to_selected = [sim_to_all.get(results[x]['_id'],0) for x in selected_indices]
-            sim_to_selected = []
-            for x in selected_indices:
-                try: 
-                    idx2 = results[x]["_id"]
-                    if(idx2 not in doc_similarity.index):
-                        sim_to_selected.append(0)
-                    else:
-                        sim_to_selected.append(doc_similarity.loc[hit["_id"],idx2])
-                except Exception as e:
-                    print("ERROR",idx,x,results[x]["_id"])
-                    raise Exception(e)
-
-            mmr_score = lambda_param * sim_to_query - (1 - lambda_param) * max(sim_to_selected)
-            mmr_scores.append((mmr_score, idx))
-            # print(hit['_id'],sim_to_all)
-            # print(sim_to_selected)
-
-        mmr_scores.sort(key=lambda x: x[0], reverse=True)
-        selected_indices.append(mmr_scores[0][1])
-        candidate_indices.remove(mmr_scores[0][1])
-    # print("RERANKED:",selected_indices)
-    reranked_results = [results[i] for i in selected_indices]
-    return reranked_results
+            corrected.append(model.suggest_correction(tok, index_name=idx_name))
+    return " ".join(corrected).replace("( ", "(").replace(" )", ")")

@@ -2,88 +2,154 @@
 {% load static %}
 
 {% block title %}
-Search
+Search Results - re-Search
 {% endblock %}
 
 {% block content %}
+<form method="GET" action="/search/simple" id="search-form">
+    <div class="search-container">
+        <div class="input-group input-group-big">
+            <span class="input-group-symbol">
+                <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+            </span>
+            <input class="input--style-1" type="text" name="query" value="{{ query }}" placeholder="Search 13,400+ CS arXiv papers..." id="search-input" autocomplete="off" required>
 
-<html lang="en">
-<head>  
-    <meta charset="UTF-8" />
-    <title>Search Results</title>
-</head>
-<body> 
-    <form method="GET" action="/search/simple" id="search-form">
-        <div class="search-container">
-            <div class="input-group input-group-big">
-                <span class="input-group-symbol">
-                    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-                </span>
-                <input class="input--style-1" type="text" name="query" placeholder="Search..." id="search-input" autocomplete="off" required>
-                
-                <!-- Model Button -->
-                <button type="button" class="control-btn">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-cpu-icon lucide-cpu"><path d="M12 20v2"/><path d="M12 2v2"/><path d="M17 20v2"/><path d="M17 2v2"/><path d="M2 12h2"/><path d="M2 17h2"/><path d="M2 7h2"/><path d="M20 12h2"/><path d="M20 17h2"/><path d="M20 7h2"/><path d="M7 20v2"/><path d="M7 2v2"/><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>
-                    <input type="hidden" name="model" value="tf-idf">
-                    <div class="dropdown-menu">
-                        <div class="dropdown-header">MODEL</div>
-                        <div class="dropdown-item selected" data-value="tf-idf">TF-IDF</div>
-                        <div class="dropdown-item" data-value="bm25">BM-25</div>
-                    </div>
-                </button>
-                
-                <!-- Expansion Button -->
-                <button type="button" class="control-btn">
-                    <svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
-                    <input type="hidden" name="expansion" value="none">
-                    <div class="dropdown-menu">
-                        <div class="dropdown-header">EXPANSION</div>
-                        <div class="dropdown-item selected" data-value="none">None</div>
-                        <div class="dropdown-item" data-value="synonyms">Synonyms</div>
-                        <div class="dropdown-item" data-value="embedding">Embedding</div>
-                    </div>
-                </button>
-
-                <ul id="suggestions" class="suggestions"></ul>
-            </div>
-        </div>
-        <input type="hidden" name="change" value="True">
-    </form>
-
-    <h1 class="search-results-title">Search Results for <span class="search-results-query">{{ corrected_query }}</span></h1>
-    {% if change %}
-        <div class="message">
-            Showing results for <span class="corrected-query">{{ corrected_query }}</span>
-            <br>
-            <a href="{% url 'fetch_simple_search' %}?query={{ query|urlencode }}&model={{ model }}&expansion={{ expansion }}&change=False" class="search-again-link">
-                Search for "{{ query }}" instead
-            </a>
-        </div>
-    {% endif %}
-    {% if results %}
-        {% for res in results %}
-            <article class="result-card">
-                <h2 class="result-title">
-                    <a href="{{ res.5 }}" target="_blank" rel="noopener noreferrer">
-                        {{ res.1 }}
-                    </a>
-                </h2>
-                <div class="result-meta">
-                    <span class="result-author">{{ res.2 }}</span>
-                    <span class="result-separator">•</span>
-                    <span class="result-id">ID: {{ res.0 }}</span>
+            <!-- Model Button -->
+            <button type="button" class="control-btn" title="Retrieval Model">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20v2"/><path d="M12 2v2"/><path d="M17 20v2"/><path d="M17 2v2"/><path d="M2 12h2"/><path d="M2 17h2"/><path d="M2 7h2"/><path d="M20 12h2"/><path d="M20 17h2"/><path d="M20 7h2"/><path d="M7 20v2"/><path d="M7 2v2"/><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>
+                <input type="hidden" name="model" value="{{ model|default:'hybrid' }}">
+                <div class="dropdown-menu">
+                    <div class="dropdown-header">RETRIEVAL MODEL</div>
+                    <div class="dropdown-item {% if model == 'hybrid' or not model %}selected{% endif %}" data-value="hybrid">Hybrid (BM25 + Dense RRF)</div>
+                    <div class="dropdown-item {% if model == 'bm25' %}selected{% endif %}" data-value="bm25">BM25</div>
+                    <div class="dropdown-item {% if model == 'dense' %}selected{% endif %}" data-value="dense">Dense (SPECTER2)</div>
+                    <div class="dropdown-item {% if model == 'tf-idf' %}selected{% endif %}" data-value="tf-idf">TF-IDF (Classic)</div>
                 </div>
-                <p class="result-highlight">
-                    {{ res.3|safe }}
-                </p>
-                <a href="{{ res.4 }}" target="_blank" rel="noopener noreferrer" class="result-link">
-                    PDF : {{ res.4 }}
-                </a>
-            </article>
+            </button>
+
+            <!-- Expansion Button -->
+            <button type="button" class="control-btn" title="Query Expansion">
+                <svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+                <input type="hidden" name="expansion" value="{{ expansion|default:'none' }}">
+                <div class="dropdown-menu">
+                    <div class="dropdown-header">EXPANSION</div>
+                    <div class="dropdown-item {% if expansion == 'none' or not expansion %}selected{% endif %}" data-value="none">None</div>
+                    <div class="dropdown-item {% if expansion == 'synonyms' %}selected{% endif %}" data-value="synonyms">Synonyms</div>
+                    <div class="dropdown-item {% if expansion == 'embedding' %}selected{% endif %}" data-value="embedding">Embedding</div>
+                </div>
+            </button>
+
+            <ul id="suggestions" class="suggestions"></ul>
+        </div>
+    </div>
+
+    <div class="option-pills">
+        <label class="option-pill">
+            <input type="checkbox" name="rerank" value="True" {% if rerank %}checked{% endif %}>
+            <span>Cross-Encoder Rerank</span>
+        </label>
+        <label class="option-pill">
+            <input type="checkbox" name="ask" value="True" {% if ask %}checked{% endif %}>
+            <span>Grounded AI Answer (RAG)</span>
+        </label>
+        <label class="option-pill">
+            <input type="checkbox" name="diversity" value="True" {% if diversity %}checked{% endif %}>
+            <span>MMR Diversity</span>
+        </label>
+    </div>
+
+    <input type="hidden" name="change" value="True">
+</form>
+
+<h1 class="search-results-title">
+    Search Results for <span class="search-results-query">{{ corrected_query|default:query }}</span>
+</h1>
+
+{% if timings %}
+<div class="telemetry-bar">
+    <span class="badge badge-model">{{ model|upper }}</span>
+    {% if rerank %}<span class="badge badge-accent">Cross-Encoder</span>{% endif %}
+    {% if diversity %}<span class="badge badge-accent">MMR</span>{% endif %}
+    <span class="telemetry-item">Total: <strong>{{ timings.total_ms }} ms</strong></span>
+    {% if timings.bm25_ms %}<span class="telemetry-item">BM25: {{ timings.bm25_ms }} ms</span>{% endif %}
+    {% if timings.embed_ms %}<span class="telemetry-item">Embed: {{ timings.embed_ms }} ms</span>{% endif %}
+    {% if timings.knn_ms %}<span class="telemetry-item">kNN: {{ timings.knn_ms }} ms</span>{% endif %}
+    {% if timings.rrf_ms %}<span class="telemetry-item">RRF: {{ timings.rrf_ms }} ms</span>{% endif %}
+    {% if timings.rerank_ms %}<span class="telemetry-item">Rerank: {{ timings.rerank_ms }} ms</span>{% endif %}
+    {% if timings.rag_ms %}<span class="telemetry-item">RAG: {{ timings.rag_ms }} ms</span>{% endif %}
+</div>
+{% endif %}
+
+{% if change %}
+<div class="message">
+    Showing results for <span class="corrected-query">{{ corrected_query }}</span>
+    <br>
+    <a href="{% url 'fetch_simple_search' %}?query={{ query|urlencode }}&model={{ model }}&expansion={{ expansion }}&rerank={{ rerank }}&diversity={{ diversity }}&ask={{ ask }}&change=False" class="search-again-link">
+        Search for "{{ query }}" instead
+    </a>
+</div>
+{% endif %}
+
+{% if rag %}
+<section class="rag-panel {% if rag.refused %}rag-refused{% endif %}">
+    <div class="rag-header">
+        <span>Grounded Synthesis ({{ rag.provider }})</span>
+        <span class="rag-faithfulness">
+            Faithfulness: {{ rag.faithfulness.faithfulness_score }}
+            {% if rag.refused %}• Refused (Low Context Support){% endif %}
+        </span>
+    </div>
+    <p class="rag-answer">{{ rag.answer }}</p>
+    {% if rag.citations %}
+    <div class="rag-citations">
+        {% for c in rag.citations %}
+            <a href="{{ c.link }}" target="_blank" rel="noopener noreferrer" class="rag-cite-link">
+                [{{ c.index }}] {{ c.title|truncatechars:65 }}
+            </a>
         {% endfor %}
-    {% else %}
-        <p>No results found.</p>
+    </div>
     {% endif %}
-</body>
-</html>
+</section>
+{% endif %}
+
+{% if rich_results %}
+    {% for item in rich_results %}
+        <article class="result-card">
+            <h2 class="result-title">
+                <a href="{{ item.page_link }}" target="_blank" rel="noopener noreferrer">
+                    {{ item.title }}
+                </a>
+            </h2>
+            <div class="result-meta">
+                <span class="result-author">{{ item.author }}</span>
+                <span class="result-separator">•</span>
+                <span class="result-id">arXiv: {{ item.id }}</span>
+                {% if item.category %}
+                    <span class="result-separator">•</span>
+                    <span class="result-id">{{ item.category }}</span>
+                {% endif %}
+                {% if item.rerank_score is not None %}
+                    <span class="result-separator">•</span>
+                    <span class="result-id">Rerank: {{ item.rerank_score }}</span>
+                {% endif %}
+                {% if item.source_ranks %}
+                    <span class="result-separator">•</span>
+                    <span class="result-id">
+                        {% if item.source_ranks.bm25 %}BM25 #{{ item.source_ranks.bm25 }}{% endif %}
+                        {% if item.source_ranks.bm25 and item.source_ranks.dense %} / {% endif %}
+                        {% if item.source_ranks.dense %}Dense #{{ item.source_ranks.dense }}{% endif %}
+                    </span>
+                {% endif %}
+            </div>
+            <p class="result-highlight">
+                {{ item.highlight|safe }}
+            </p>
+            <a href="{{ item.pdf_link }}" target="_blank" rel="noopener noreferrer" class="result-link">
+                PDF: {{ item.pdf_link }}
+            </a>
+        </article>
+    {% endfor %}
+{% else %}
+    <p>No results found.</p>
+{% endif %}
 {% endblock %}

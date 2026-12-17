@@ -413,7 +413,7 @@
             background: rgba(20, 20, 30, 0.95);
             backdrop-filter: blur(10px);
             border: 1px solid rgba(255, 215, 0, 0.3);
-            border-radius: 12px;list.classList.remove("show");
+            border-radius: 12px;
             padding: 8px 0;
             max-height: none;
             overflow-y: visible;
@@ -545,30 +545,37 @@
         const form = document.getElementById('search-form');
         const list = document.getElementById('suggestions');
 
-        input.addEventListener("input", function() {
-            const q = this.value.trim();
-            if(q.length<2) {
-                list.classList.remove("show"); // hide suggestions if input too short
-                list.innerHTML = "";
-                return;
-            }
-
-            fetch(`/suggest/?q=${encodeURIComponent(q)}`)
-                .then(r => r.json())
-                .then(data => {
+        if (input && form && list) {
+            input.addEventListener("input", function() {
+                const q = this.value.trim();
+                if(q.length<2) {
+                    list.classList.remove("show");
                     list.innerHTML = "";
-                    data.suggestions.forEach(text => {
-                        const li = document.createElement("li");
-                        li.textContent = text;
-                        li.addEventListener("click", () => {
-                            input.value = text; // autofill
-                            form.submit();
+                    return;
+                }
+
+                fetch(`/suggest/?q=${encodeURIComponent(q)}`)
+                    .then(r => r.json())
+                    .then(data => {
+                        list.innerHTML = "";
+                        (data.suggestions || []).forEach(text => {
+                            const li = document.createElement("li");
+                            li.textContent = text;
+                            li.addEventListener("click", () => {
+                                input.value = text;
+                                form.submit();
+                            });
+                            list.appendChild(li);
                         });
-                        list.appendChild(li);
-                    });
-                    list.classList.add("show");  // show dropdown when suggestions present
-                });
-        });
+                        if (data.suggestions && data.suggestions.length > 0) {
+                            list.classList.add("show");
+                        } else {
+                            list.classList.remove("show");
+                        }
+                    })
+                    .catch(() => {});
+            });
+        }
     </script>
 </body>
 </html>
