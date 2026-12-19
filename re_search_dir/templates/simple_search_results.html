@@ -66,17 +66,16 @@ Search Results - re-Search
 </h1>
 
 {% if timings %}
-<div class="telemetry-bar">
+<div class="telemetry-bar" id="telemetry-bar">
     <span class="badge badge-model">{{ model|upper }}</span>
     {% if rerank %}<span class="badge badge-accent">Cross-Encoder</span>{% endif %}
     {% if diversity %}<span class="badge badge-accent">MMR</span>{% endif %}
-    <span class="telemetry-item">Total: <strong>{{ timings.total_ms }} ms</strong></span>
+    <span class="telemetry-item">Search: <strong>{{ timings.total_ms }} ms</strong></span>
     {% if timings.bm25_ms %}<span class="telemetry-item">BM25: {{ timings.bm25_ms }} ms</span>{% endif %}
     {% if timings.embed_ms %}<span class="telemetry-item">Embed: {{ timings.embed_ms }} ms</span>{% endif %}
     {% if timings.knn_ms %}<span class="telemetry-item">kNN: {{ timings.knn_ms }} ms</span>{% endif %}
     {% if timings.rrf_ms %}<span class="telemetry-item">RRF: {{ timings.rrf_ms }} ms</span>{% endif %}
     {% if timings.rerank_ms %}<span class="telemetry-item">Rerank: {{ timings.rerank_ms }} ms</span>{% endif %}
-    {% if timings.rag_ms %}<span class="telemetry-item">RAG: {{ timings.rag_ms }} ms</span>{% endif %}
 </div>
 {% endif %}
 
@@ -90,26 +89,120 @@ Search Results - re-Search
 </div>
 {% endif %}
 
-{% if rag %}
-<section class="rag-panel {% if rag.refused %}rag-refused{% endif %}">
-    <div class="rag-header">
-        <span>Grounded Synthesis ({{ rag.provider }})</span>
-        <span class="rag-faithfulness">
-            Faithfulness: {{ rag.faithfulness.faithfulness_score }}
-            {% if rag.refused %}• Refused (Low Context Support){% endif %}
-        </span>
+{% if ask and rag_request_payload %}
+<section class="rag-panel" id="rag-panel" aria-live="polite">
+    <div class="rag-loading" id="rag-loading">
+        <span class="gold-spinner" aria-hidden="true"></span>
+        <div>
+            <div class="rag-loading-title">Generating Grounded Answer...</div>
+            <div class="rag-loading-sub">Extracting full-text passages from top papers &amp; synthesizing with citations</div>
+        </div>
     </div>
-    <p class="rag-answer">{{ rag.answer }}</p>
-    {% if rag.citations %}
-    <div class="rag-citations">
-        {% for c in rag.citations %}
-            <a href="{{ c.link }}" target="_blank" rel="noopener noreferrer" class="rag-cite-link">
-                [{{ c.index }}] {{ c.title|truncatechars:65 }}
-            </a>
-        {% endfor %}
-    </div>
-    {% endif %}
 </section>
+{{ rag_request_payload|json_script:"rag-request-payload" }}
+<script>
+(function() {
+    const payloadEl = document.getElementById("rag-request-payload");
+    const panel = document.getElementById("rag-panel");
+    const telemetryBar = document.getElementById("telemetry-bar");
+    if (!payloadEl || !panel) return;
+
+    const payload = JSON.parse(payloadEl.textContent);
+
+    function esc(str) {
+        const div = document.createElement("div");
+        div.textContent = str == null ? "" : String(str);
+        return div.innerHTML;
+    }
+
+    function trunc(str, n) {
+        const s = str == null ? "" : String(str);
+        return s.length > n ? s.slice(0, n - 1) + "…" : s;
+    }
+
+    fetch("/api/rag/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+    })
+    .then(r => r.json().then(data => ({ ok: r.ok, data })))
+    .then(({ ok, data }) => {
+        if (!ok || data.error) {
+            panel.classList.add("rag-refused");
+            panel.innerHTML = `<div class="rag-header"><span>Grounded Synthesis</span></div><p class="rag-answer">${esc(data.error || "Failed to generate grounded answer.")}</p>`;
+            return;
+        }
+
+        if (data.refused) {
+            panel.classList.add("rag-refused");
+        }
+
+        const faith = data.faithfulness ? data.faithfulness.faithfulness_score : "N/A";
+        const refusedTag = data.refused ? " • Refused (Low Context Support)" : "";
+
+        let citationsHtml = "";
+        if (data.citations && data.citations.length > 0) {
+            const links = data.citations.map(c =>
+                `<a href="${esc(c.link)}" target="_blank" rel="noopener noreferrer" class="rag-cite-link">[${esc(c.index)}] ${esc(trunc(c.title, 65))}</a>`
+            ).join("");
+            citationsHtml = `<div class="rag-citations">${links}</div>`;
+        }
+
+        let passagesHtml = "";
+        if (data.passages && data.passages.length > 0) {
+            const items = data.passages.map(p => {
+                const scoreSpan = p.passage_score != null ? `<span class="telemetry-item">Score: ${esc(p.passage_score)}</span>` : "";
+                return `
+                    <div class="rag-passage-item">
+                        <div class="rag-passage-meta">
+                            <span class="badge badge-model">[${esc(p.paper_index)}] ${esc(p.heading)}</span>
+                            <span class="badge badge-accent">${esc(p.source)}</span>
+                            ${scoreSpan}
+                            <a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer" class="rag-passage-paper">${esc(trunc(p.title, 70))}</a>
+                        </div>
+                        <p class="rag-passage-text">${esc(p.text)}</p>
+                    </div>
+                `;
+            }).join("");
+            passagesHtml = `
+                <details class="rag-passages-drawer">
+                    <summary class="rag-passages-toggle">View Extracted Full-Text Passages (${data.passages.length})</summary>
+                    <div class="rag-passages-list">${items}</div>
+                </details>
+            `;
+        }
+
+        panel.innerHTML = `
+            <div class="rag-header">
+                <span>Grounded Synthesis (${esc(data.provider)})</span>
+                <span class="rag-faithfulness">Faithfulness: ${esc(faith)}${esc(refusedTag)}</span>
+            </div>
+            <p class="rag-answer">${esc(data.answer)}</p>
+            ${citationsHtml}
+            ${passagesHtml}
+        `;
+
+        if (telemetryBar) {
+            if (data.passage_extract_ms) {
+                const sp = document.createElement("span");
+                sp.className = "telemetry-item";
+                sp.textContent = `Passages: ${data.passage_extract_ms} ms`;
+                telemetryBar.appendChild(sp);
+            }
+            if (data.rag_ms) {
+                const sr = document.createElement("span");
+                sr.className = "telemetry-item";
+                sr.innerHTML = `RAG: <strong>${esc(data.rag_ms)} ms</strong>`;
+                telemetryBar.appendChild(sr);
+            }
+        }
+    })
+    .catch(() => {
+        panel.classList.add("rag-refused");
+        panel.innerHTML = `<div class="rag-header"><span>Grounded Synthesis</span></div><p class="rag-answer">Could not reach /api/rag/ to synthesize an answer.</p>`;
+    });
+})();
+</script>
 {% endif %}
 
 {% if rich_results %}

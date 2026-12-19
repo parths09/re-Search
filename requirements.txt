@@ -3,6 +3,8 @@ django>=5.1,<6.0
 elasticsearch>=8.15.0,<9.0.0
 python-dotenv>=1.0.0
 requests>=2.31.0
+beautifulsoup4>=4.12.0
+lxml>=5.0.0
 
 # Data & NLP
 pandas>=2.0.0

@@ -198,11 +198,20 @@ class SearchService:
             results = mmr_rerank(results, doc_similarity=sim_df, lambda_param=0.8, top_k=num_results)
             timings["mmr_ms"] = round((time.perf_counter() - t_mmr) * 1000.0, 2)
 
-        # 5. Optional Grounded RAG synthesis
+        # 5. Optional Grounded RAG synthesis (with hierarchical full-text passage extraction)
         rag_output = None
         if ask_rag and isinstance(query, str):
             t_rag = time.perf_counter()
-            rag_output = self.rag.synthesize(query, results, top_k=5)
+            rag_output = self.rag.synthesize(
+                query,
+                results,
+                top_k=5,
+                reranker=self.reranker if rerank else None,
+                embedding_model=self.es_model.embedding_model,
+                use_fulltext=True,
+            )
+            if rag_output and rag_output.get("passage_extract_ms"):
+                timings["passage_ms"] = rag_output["passage_extract_ms"]
             timings["rag_ms"] = round((time.perf_counter() - t_rag) * 1000.0, 2)
 
         timings["total_ms"] = round((time.perf_counter() - t_total) * 1000.0, 2)

@@ -456,6 +456,12 @@
     </div>
 
     <!-- Main Content -->
+    <div id="global-search-loader" class="search-loader-overlay" aria-live="polite" hidden>
+        <div class="search-loader-pill">
+            <span class="gold-spinner" aria-hidden="true"></span>
+            <span>Searching 13,400+ CS arXiv papers...</span>
+        </div>
+    </div>
     <div class="page-wrapper">
         <div class="wrapper">
             <div class="card">
@@ -524,6 +530,19 @@
                     this.classList.add('selected');
                     dropdown.classList.remove('show');
                 });
+            });
+
+            // Show loading indicator on any search form submit
+            const loader = document.getElementById('global-search-loader');
+            document.querySelectorAll('form').forEach(f => {
+                f.addEventListener('submit', function(e) {
+                    if (!e.defaultPrevented && loader) {
+                        loader.hidden = false;
+                    }
+                });
+            });
+            window.addEventListener('pageshow', function() {
+                if (loader) loader.hidden = true;
             });
 
             // Field search enter key (works for all input fields)

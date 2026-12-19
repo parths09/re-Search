@@ -1,5 +1,10 @@
+import json
+import time
+
 from django.http import JsonResponse
 from django.shortcuts import render
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
 
 from .doc_search_model import get_search_service, get_suggestions
 
@@ -85,6 +90,8 @@ def fetch_simple_search(request):
     ask_rag = _parse_bool(request.GET.get("ask", "False"), default=False)
 
     service = get_search_service()
+    # Always return search results immediately; when ask=True, the frontend fetches
+    # Grounded RAG asynchronously via POST /api/rag/ so results are never blocked.
     resp = service.search(
         query=query,
         method="simple",
@@ -94,10 +101,25 @@ def fetch_simple_search(request):
         change=change,
         rerank=rerank,
         diversity=diversity,
-        ask_rag=ask_rag,
+        ask_rag=False,
     )
 
     formatted = [_format_hit(hit) for hit in resp["results"]]
+    rag_hits_payload = [
+        {
+            "_id": str(hit.get("_id", "")),
+            "_score": float(hit.get("_score", 0.0)),
+            "rerank_score": hit.get("rerank_score"),
+            "_source": {
+                "id": hit.get("_source", {}).get("id", "N/A"),
+                "title": hit.get("_source", {}).get("title", "N/A"),
+                "author": hit.get("_source", {}).get("author", "N/A"),
+                "abstract": hit.get("_source", {}).get("abstract", ""),
+                "link": hit.get("_source", {}).get("link", ""),
+            },
+        }
+        for hit in resp["results"][:5]
+    ]
     context = {
         "results": [_to_legacy_tuple(item) for item in formatted],
         "rich_results": formatted,
@@ -110,7 +132,14 @@ def fetch_simple_search(request):
         "diversity": diversity,
         "ask": ask_rag,
         "timings": resp["timings_ms"],
-        "rag": resp["rag"],
+        "rag": None,
+        "rag_request_payload": {
+            "query": resp["corrected_query"] if resp["change"] else query,
+            "rerank": rerank,
+            "hits": rag_hits_payload,
+        }
+        if ask_rag
+        else None,
     }
     return render(request, "simple_search_results.html", context)
 
@@ -262,3 +291,44 @@ def api_health(request):
         )
     except Exception as exc:
         return JsonResponse({"status": "error", "detail": str(exc)}, status=503)
+
+
+@csrf_exempt
+@require_POST
+def api_rag(request):
+    """
+    Asynchronous Grounded RAG endpoint (POST /api/rag/).
+    Accepts JSON: { "query": str, "hits": [...top-5 ES hits...], "rerank": bool }
+    Returns synthesized answer, citations, extracted full-text passages, faithfulness, and timings.
+    """
+    try:
+        body = json.loads(request.body.decode("utf-8") or "{}")
+    except json.JSONDecodeError:
+        return JsonResponse({"error": "Invalid JSON body."}, status=400)
+
+    query = str(body.get("query") or "").strip()
+    hits = body.get("hits")
+    rerank = bool(body.get("rerank", True))
+
+    if not query:
+        return JsonResponse({"error": "Missing required field 'query'."}, status=400)
+    if not isinstance(hits, list):
+        return JsonResponse({"error": "Field 'hits' must be a list."}, status=400)
+
+    t0 = time.perf_counter()
+    try:
+        service = get_search_service()
+        emb_model = service._es_model.embedding_model if service._es_model is not None else None
+        rag_out = service.rag.synthesize(
+            query=query,
+            hits=hits,
+            top_k=5,
+            reranker=service.reranker if rerank else None,
+            embedding_model=emb_model,
+            use_fulltext=True,
+        )
+    except Exception as exc:
+        return JsonResponse({"error": f"RAG synthesis failed: {exc}"}, status=500)
+
+    rag_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+    return JsonResponse({**rag_out, "rag_ms": rag_ms})

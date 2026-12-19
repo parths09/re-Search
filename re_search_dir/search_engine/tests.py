@@ -16,6 +16,7 @@ from django.test import Client, SimpleTestCase
 import pandas as pd
 
 from search_engine.bool_query_parser import parse_boolean_query_final
+from search_engine.passage_extractor import chunk_sections, clean_pdf_text, parse_ar5iv_html
 from search_engine.rag import GroundedRAGSynthesizer, compute_faithfulness
 from search_engine.reranker import mmr_rerank, reciprocal_rank_fusion
 
@@ -175,3 +176,77 @@ class ApiEndpointTests(SimpleTestCase):
         self.assertEqual(data["count"], 1)
         self.assertEqual(data["results"][0]["id"], "2005.11401")
         self.assertIn("total_ms", data["timings_ms"])
+
+    def test_api_rag_missing_query_returns_400(self):
+        resp = self.client.post("/api/rag/", data=json.dumps({"hits": []}), content_type="application/json")
+        self.assertEqual(resp.status_code, 400)
+
+    @patch("search_engine.views.get_search_service")
+    def test_api_rag_returns_async_payload(self, mock_get_service):
+        mock_service = MagicMock()
+        mock_service.rag.synthesize.return_value = {
+            "answer": "RAG combines retrieval with generation [1].",
+            "refused": False,
+            "provider": "gemini",
+            "citations": [{"index": 1, "id": "2005.11401", "title": "RAG", "link": "http://arxiv.org/abs/2005.11401"}],
+            "passages": [{"paper_index": 1, "paper_id": "2005.11401", "title": "RAG", "heading": "1 Intro", "source": "ar5iv", "passage_score": 6.2, "text": "RAG combines retrieval with generation.", "link": "http://arxiv.org/abs/2005.11401"}],
+            "passage_extract_ms": 42.1,
+            "faithfulness": {"faithfulness_score": 1.0, "citation_precision": 1.0, "sentence_grounded_ratio": 1.0, "valid_citations": 1},
+            "context_overlap": 0.9,
+        }
+        mock_get_service.return_value = mock_service
+
+        resp = self.client.post(
+            "/api/rag/",
+            data=json.dumps({"query": "what is RAG?", "hits": [{"_id": "1", "_source": {"id": "2005.11401"}}], "rerank": False}),
+            content_type="application/json",
+        )
+        self.assertEqual(resp.status_code, 200)
+        data = json.loads(resp.content)
+        self.assertEqual(data["provider"], "gemini")
+        self.assertIn("rag_ms", data)
+        self.assertEqual(len(data["passages"]), 1)
+
+
+class PassageExtractorTests(SimpleTestCase):
+    def test_clean_pdf_text_preserves_numbers_and_strips_noise(self):
+        raw = (
+            "7\n0\n0\n2\nr\na\nM\n1\n3\n]\n"
+            "1 Introduction\n"
+            "We reduce SAT to 2-SAT with 94.2% accu-\nracy (cid:12) in O(n) time.\n"
+            + ("More experimental details about 2-SAT polynomial reduction. " * 20)
+            + "\nReferences\n[1] Some Old Paper 1999.\n"
+        )
+        cleaned = clean_pdf_text(raw)
+        self.assertIn("2-SAT", cleaned)
+        self.assertIn("94.2%", cleaned)
+        self.assertIn("accuracy", cleaned)
+        self.assertNotIn("(cid:12)", cleaned)
+        self.assertNotIn("Some Old Paper 1999", cleaned)
+
+    def test_parse_ar5iv_html_preserves_math_and_skips_bibliography(self):
+        html = """
+        <article class="ltx_document">
+          <section class="ltx_section">
+            <h2>1 Method</h2>
+            <p>Our algorithm runs in <math alttext="O(n \\log n)">Onlogn</math> time with low memory overhead.</p>
+          </section>
+          <section class="ltx_section ltx_bibliography">
+            <h2>References</h2>
+            <p>Ref 1: Should be skipped completely from extracted passages.</p>
+          </section>
+        </article>
+        """
+        sections = parse_ar5iv_html(html)
+        self.assertEqual(len(sections), 1)
+        self.assertEqual(sections[0]["heading"], "1 Method")
+        self.assertIn(r"O(n \log n)", sections[0]["text"])
+
+    def test_chunk_sections_sliding_window(self):
+        long_text = " ".join(f"word{i}" for i in range(600))
+        chunks = chunk_sections([{"heading": "3 Experiments", "text": long_text}], chunk_words=200, overlap_words=50)
+        self.assertGreaterEqual(len(chunks), 3)
+        self.assertEqual(chunks[0]["heading"], "3 Experiments")
+        # Overlap check: word150..word199 should appear in both chunk 0 and chunk 1
+        self.assertIn("word175", chunks[0]["text"])
+        self.assertIn("word175", chunks[1]["text"])

@@ -15,5 +15,6 @@ urlpatterns = [
 
     path('suggest/', views.suggest, name='suggest'),
     path('api/search/', views.api_search, name='api_search'),
+    path('api/rag/', views.api_rag, name='api_rag'),
     path('api/health/', views.api_health, name='api_health'),
 ]
